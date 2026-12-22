@@ -2,6 +2,8 @@
 
 # voxyard
 
+*Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.*
+
 ![An agent builds a cottage from a blueprint, voxyard check finds an unreachable door and two roof holes, the agent applies the fixes, all checks pass, then the browser viewer orbits the house](demo/demo.gif)
 
 *Above: a scripted agent talks to `voxyard mcp`, builds a cottage from a blueprint with two typos in the roof, `check` reports "door unreachable" and "roof hole ×2" with coordinates and fixes, the agent applies the fixes, the check goes green, and the browser viewer orbits the result.*
