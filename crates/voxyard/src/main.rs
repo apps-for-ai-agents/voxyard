@@ -22,7 +22,7 @@ usage:
   voxyard observe <world.vxy> [--radius R] [--json]
   voxyard act <world.vxy> <action> [<action>...] [--json]
   voxyard check <world.vxy> [--region x1 y1 z1 x2 y2 z2] [--blueprint bp.json --at x y z [--rotate R]] [--max-span N] [--json]
-  voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N]
+  voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N] [--caption TEXT]
   voxyard export <world.vxy> <x1 y1 z1 x2 y2 z2> [--name NAME]    print placed blocks as a blueprint
   voxyard steps <world.vxy>                                         list recorded build steps
   voxyard mcp [<world.vxy>]                                         MCP server over stdio
@@ -73,7 +73,7 @@ fn takes(flag: &str) -> usize {
     match flag {
         "--region" => 6,
         "--at" => 3,
-        "--seed" | "--mode" | "--flat" | "--radius" | "--blueprint" | "--rotate" | "--max-span" | "--size" | "--yaw" | "--pitch" | "--agents-n" | "--ticks" | "--actions" | "--name" | "--agent" | "--step" => 1,
+        "--seed" | "--mode" | "--flat" | "--radius" | "--blueprint" | "--rotate" | "--max-span" | "--size" | "--yaw" | "--pitch" | "--agents-n" | "--ticks" | "--actions" | "--name" | "--agent" | "--step" | "--caption" => 1,
         "--agents" => 0,
         _ => 0,
     }
@@ -246,6 +246,7 @@ fn run(cmd: &str, a: &Args) -> Result<ExitCode, String> {
                 perspective: a.has("--perspective"),
                 checks: !a.has("--no-checks"),
                 agents: a.has("--agents"),
+                caption: a.val("--caption").map(|s| s.to_string()),
             };
             let (png, summary) = pic::render(&w, &opts);
             std::fs::write(out, &png).map_err(|e| format!("cannot write {}: {}", out, e))?;

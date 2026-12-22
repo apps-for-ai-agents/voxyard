@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>voxyard viewer</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(#96badc,#bccfe3 50%,#e4eaee);font:13px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#e6e8ec;-webkit-font-smoothing:antialiased}
+canvas{display:block;position:fixed;inset:0;width:100vw;height:100vh;touch-action:none;cursor:grab;outline:none}
+canvas.drag{cursor:grabbing}
+.panel{position:fixed;background:rgba(18,20,26,.74);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.07);border-radius:10px;box-shadow:0 6px 24px rgba(10,14,24,.18)}
+#top{left:14px;top:14px;padding:7px 11px;display:flex;gap:10px;align-items:baseline;max-width:calc(100vw - 28px)}
+#top b{font-weight:600;letter-spacing:.02em}
+#info{color:#a9b0bc;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar{left:50%;bottom:14px;transform:translateX(-50%);width:min(760px,calc(100vw - 28px));box-sizing:border-box;display:flex;align-items:center;gap:10px;padding:7px 10px}
+button{background:rgba(255,255,255,.07);border:0;color:inherit;border-radius:7px;height:28px;min-width:30px;padding:0 10px;cursor:pointer;font:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+button:hover{background:rgba(255,255,255,.14)}
+button[aria-pressed=true]{background:rgba(143,184,232,.28)}
+button svg{width:12px;height:12px;fill:currentColor}
+input[type=range]{flex:1;min-width:60px;accent-color:#9cc0ea;margin:0}
+#label{flex:0 1 38%;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums;color:#d4d8e0}
+#msg{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);padding:14px 18px;text-align:center;max-width:min(460px,calc(100vw - 40px));display:none}
+#msg.on{display:block}
+#msg small{display:block;color:#a9b0bc;margin-top:4px}
+body.dragging canvas{filter:brightness(.92)}
+body.noui .panel{display:none!important}
+</style>
+</head>
+<body>
+<canvas id="gl" tabindex="0"></canvas>
+<div id="top" class="panel"><b>voxyard</b><span id="info">loading…</span></div>
+<div id="bar" class="panel">
+<button id="play" title="Play / pause (space)" aria-label="Play"><svg viewBox="0 0 12 12"><path id="playicon" d="M2 1l9 5-9 5z"/></svg></button>
+<input id="slider" type="range" min="0" max="0" value="0" step="1" aria-label="Step">
+<span id="label"></span>
+<button id="orbit" title="Auto-orbit" aria-pressed="false">orbit</button>
+<button id="open" title="Open a world save (.vxy)">open</button>
+<input id="file" type="file" accept=".vxy,.json,application/json" hidden>
+</div>
+<div id="msg" class="panel"></div>
+<script src="viewer.js"></script>
+</body>
+</html>

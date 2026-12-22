@@ -13,6 +13,7 @@ pub struct PicOpts {
     pub perspective: bool,
     pub checks: bool,
     pub agents: bool,
+    pub caption: Option<String>,
 }
 
 pub fn default_region(w: &World) -> ([i32; 3], [i32; 3]) {
@@ -78,6 +79,9 @@ pub fn render(w: &World, o: &PicOpts) -> (Vec<u8>, String) {
             banner = Some(Banner { text: text.join(" - "), color: [200, 48, 40] });
         }
         summary.push_str(&format!("; checks: {} errors, {} warnings", r.errors(), r.warnings()));
+    }
+    if let Some(c) = &o.caption {
+        banner = Some(Banner { text: c.to_uppercase(), color: [96, 150, 230] });
     }
     let opts = RenderOpts { lo, hi, width: o.width, height: o.height, yaw_deg: o.yaw, pitch_deg: o.pitch, perspective: o.perspective, markers, banner, agents: o.agents };
     (render_png(w, &opts), summary)

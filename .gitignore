@@ -3,3 +3,5 @@ target/
 box-out/
 *.tmp
 /out/
+demo/out/
+__pycache__/

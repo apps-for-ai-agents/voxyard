@@ -244,12 +244,18 @@ impl World {
             }
         }
         self.falling.clear();
-        if let Some(last) = self.log.last() {
-            let (ai, pos) = (last.agent, last.pos);
-            if let Some(a) = self.agents.get_mut(ai) {
-                a.pos = pos;
-                a.vel = [0; 3];
-            }
+        let sp = match self.flat {
+            Some(g) => [0, g + 1, 0],
+            None => terrain::spawn_point(self.seed),
+        };
+        for i in 0..self.agents.len() {
+            let pos = match self.log.iter().rev().find(|s| s.agent == i) {
+                Some(s) => s.pos,
+                None => Agent::new("a", sp).pos,
+            };
+            let a = &mut self.agents[i];
+            a.pos = pos;
+            a.vel = [0; 3];
         }
     }
 
