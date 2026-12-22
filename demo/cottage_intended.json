@@ -1,0 +1,89 @@
+{
+ "name": "cottage-intended",
+ "palette": {
+  "p": "planks",
+  "h": "thatch",
+  "G": "glass",
+  "D": "door",
+  "t": "torch"
+ },
+ "layers": [
+  [
+   "         ",
+   " ppppppp ",
+   " ppppppp ",
+   " ppppppp ",
+   " ppppppp ",
+   " ppppppp ",
+   " ppppppp ",
+   " ppppppp ",
+   "         "
+  ],
+  [
+   "         ",
+   " ppppppp ",
+   " p.....p ",
+   " p.....p ",
+   " pt....p ",
+   " p.....p ",
+   " p.....p ",
+   " pppDppp ",
+   "         "
+  ],
+  [
+   "         ",
+   " ppGpGpp ",
+   " p.....p ",
+   " G.....G ",
+   " p.....p ",
+   " G.....G ",
+   " p.....p ",
+   " pGpDpGp ",
+   "         "
+  ],
+  [
+   "         ",
+   " ppppppp ",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   " ppppppp ",
+   "         "
+  ],
+  [
+   "hhhhhhhhh",
+   "hhhhhhhhh",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   " p.....p ",
+   "hhhhhhhhh",
+   "hhhhhhhhh"
+  ],
+  [
+   "         ",
+   "         ",
+   "hhhhhhhhh",
+   "hhhhhhhhh",
+   " p.....p ",
+   "hhhhhhhhh",
+   "hhhhhhhhh",
+   "         ",
+   "         "
+  ],
+  [
+   "         ",
+   "         ",
+   "         ",
+   "         ",
+   "hhhhhhhhh",
+   "         ",
+   "         ",
+   "         ",
+   "         "
+  ]
+ ]
+}

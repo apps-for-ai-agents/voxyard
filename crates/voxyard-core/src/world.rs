@@ -103,6 +103,7 @@ impl World {
         let sp = terrain::spawn_point(seed);
         w.agents.push(Agent::new("a", sp));
         w.ensure_around(sp[0], sp[2], 2);
+        w.agents[0].on_ground = solid(w.get(sp[0], sp[1] - 1, sp[2]));
         w
     }
 
@@ -115,6 +116,7 @@ impl World {
         w.flat = Some(ground.clamp(2, HEIGHT - 8));
         w.agents.push(Agent::new("a", [0, ground + 1, 0]));
         w.ensure_around(0, 0, 2);
+        w.agents[0].on_ground = true;
         w
     }
 

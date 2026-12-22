@@ -319,7 +319,8 @@ fn do_goto(w: &mut World, ai: usize, x: i32, y: Option<i32>, z: i32) -> Outcome 
         Some(y) if nav::standable(w, x, y, z) => [x, y, z],
         Some(y) => match nav::column_stand(w, x, z, y) {
             Some(t) if (t[1] - y).abs() <= 2 => t,
-            _ => return fail(format!("({},{},{}) is not a place to stand (needs 2 free cells and a solid block below)", x, y, z)),
+            Some(t) => return fail(format!("({},{},{}) is not a place to stand (needs 2 free cells and a solid block below); the nearest standing spot in that column is ({},{},{})", x, y, z, t[0], t[1], t[2])),
+            None => return fail(format!("({},{},{}) is not a place to stand and that column has none", x, y, z)),
         },
         None => match nav::column_stand(w, x, z, here[1]) {
             Some(t) => t,

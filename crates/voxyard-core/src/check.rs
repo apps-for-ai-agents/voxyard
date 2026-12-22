@@ -220,18 +220,30 @@ fn roof_holes(w: &World, s: &S, inn: &Interior, sid: usize, kind: &str, out: &mu
             roofed += 1;
             continue;
         }
-        let mut ny = i32::MIN;
-        for d in nav::DIRS4 {
-            let n = [c[0] + d[0], c[1] + d[1]];
-            if let Some(&nr) = inn.rain.get(&n) {
-                if nr >= inn.eave[&n] - 1 {
-                    ny = ny.max(nr);
+        let roofed_at = |n: [i32; 2]| -> Option<i32> {
+            match inn.rain.get(&n) {
+                Some(&nr) if nr >= inn.eave[&n] - 1 => Some(nr),
+                Some(_) => None,
+                None => {
+                    let t = top_solid(w, n[0], n[1], HEIGHT - 1);
+                    if s.set.contains(&[n[0], t, n[1]]) && t >= e - 1 {
+                        Some(t)
+                    } else {
+                        None
+                    }
                 }
             }
-        }
-        if ny == i32::MIN {
-            ny = e;
-        }
+        };
+        let ew = (roofed_at([c[0] + 1, c[1]]), roofed_at([c[0] - 1, c[1]]));
+        let ns = (roofed_at([c[0], c[1] + 1]), roofed_at([c[0], c[1] - 1]));
+        let ny = match (ew, ns) {
+            ((Some(a), Some(b)), _) if a == b => a,
+            (_, (Some(a), Some(b))) if a == b => a,
+            _ => {
+                let v: Vec<i32> = [ew.0, ew.1, ns.0, ns.1].iter().flatten().copied().collect();
+                v.iter().copied().max().unwrap_or(e)
+            }
+        };
         holes.push([c[0], ny, c[1]]);
     }
     if holes.is_empty() {
@@ -339,16 +351,35 @@ fn doors(w: &World, s: &S, inn: &Interior, sid: usize, out: &mut Vec<Issue>) -> 
             Some((gap, g, dir)) if gap >= 2 => {
                 let mut steps = Vec::new();
                 let mut fix = Vec::new();
-                for j in 0..gap {
-                    let c = [d[0] + dir[0] * (j + 1), d[1] - 1 - j, d[2] + dir[1] * (j + 1)];
-                    if solid(w.getp(c)) {
+                let support = {
+                    let mut counts: FxMap<Block, usize> = FxMap::default();
+                    for c in s.cells.iter().filter(|c| c[1] == s.lo[1]) {
+                        let b = w.getp(*c);
+                        if solid(b) && b != GLASS {
+                            *counts.entry(b).or_insert(0) += 1;
+                        }
+                    }
+                    let mut v: Vec<(Block, usize)> = counts.into_iter().collect();
+                    v.sort_by_key(|(b, n)| (std::cmp::Reverse(*n), *b));
+                    v.first().map(|x| x.0).unwrap_or(RUBBLE)
+                };
+                let mut level = d[1];
+                for j in 1..=16 {
+                    let c = [d[0] + dir[0] * j, level - 1, d[2] + dir[1] * j];
+                    let g = top_solid(w, c[0], c[2], level + 1);
+                    if g + 1 >= level || solid(w.getp(c)) {
                         break;
                     }
                     steps.push(c);
                     fix.push(format!("place stairs {} {} {}", c[0], c[1], c[2]));
-                    let below = top_solid(w, c[0], c[2], c[1] - 1);
-                    if below + 1 <= c[1] - 1 {
-                        fix.push(format!("fill {} {} {} {} {} {} stairs", c[0], below + 1, c[2], c[0], c[1] - 1, c[2]));
+                    if g + 1 <= c[1] - 1 {
+                        fix.push(format!("fill {} {} {} {} {} {} {}", c[0], g + 1, c[2], c[0], c[1] - 1, c[2], name(support)));
+                    }
+                    let next = [c[0] + dir[0], c[2] + dir[1]];
+                    let gn = top_solid(w, next[0], next[1], level);
+                    level -= 1;
+                    if gn + 1 >= level {
+                        break;
                     }
                 }
                 (
@@ -646,7 +677,8 @@ fn rooms(w: &World, s: &S, inn: &Interior, sid: usize, kind: &str, min_light: u8
         let top = inn.rain[c].max(inn.eave[c]);
         let floor = floor_of(w, c[0], c[1], s.lo[1]);
         for y in floor + 1..top {
-            if !solid(w.get(c[0], y, c[1])) && y < HEIGHT {
+            let b = w.get(c[0], y, c[1]);
+            if !solid(b) && b != DOOR && y < HEIGHT {
                 cells.insert([c[0], y, c[1]]);
             }
         }
