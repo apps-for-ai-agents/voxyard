@@ -62,14 +62,16 @@ impl Json {
         Json::Obj(Vec::new())
     }
     pub fn set(mut self, key: &str, v: impl Into<Json>) -> Json {
-        if let Json::Obj(ref mut o) = self {
-            o.push((key.to_string(), v.into()));
-        }
+        self.put(key, v.into());
         self
     }
     pub fn push(&mut self, key: &str, v: impl Into<Json>) {
+        self.put(key, v.into());
+    }
+    #[inline(never)]
+    fn put(&mut self, key: &str, v: Json) {
         if let Json::Obj(o) = self {
-            o.push((key.to_string(), v.into()));
+            o.push((key.to_string(), v));
         }
     }
 

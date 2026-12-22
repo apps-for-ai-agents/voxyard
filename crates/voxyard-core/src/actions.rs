@@ -48,7 +48,7 @@ fn fail(msg: String) -> Outcome {
 pub const MAX_FILL: i64 = 32768;
 pub const HELP: &str = "actions (one per line or separated by ';'; coordinates are block x y z, y is up, north is -z):
   move <north|south|east|west|up|down> [n]     walk n blocks (auto-jumps 1-block steps; up/down climbs ladders or swims)
-  goto <x> <y> <z>  |  goto <x> <z>             walk a found path to a block
+  goto <x> <y> <z>  |  goto <x> <z>             walk a found path to a block; says why if it ends elsewhere
   jump
   mine <x> <y> <z>
   place <block> <x> <y> <z>                     door takes 2 cells (x y z and above)
@@ -57,7 +57,9 @@ pub const HELP: &str = "actions (one per line or separated by ';'; coordinates a
   build <blueprint> at <x> <y> <z> [rotate 0|90|180|270]
   wait <ticks>
   give <item> [count]                           creative only
-  tp <x> <y> <z>                                creative only";
+  tp <x> <y> <z>                                creative only; lands on the nearest place to stand and says where
+  setblock <x> <y> <z> <block>                  same as place
+block names: ours (see `blocks`) or Minecraft ids such as oak_planks, cobblestone, glass_pane, stone_stairs";
 
 fn num(t: &[&str], i: usize, what: &str) -> Result<i32, String> {
     let s = t.get(i).ok_or_else(|| format!("missing {}", what))?;
@@ -91,14 +93,35 @@ pub fn dir_name(d: [i32; 3]) -> &'static str {
     }
 }
 
+fn clean_line(line: &str) -> String {
+    let mut out = String::with_capacity(line.len());
+    let mut depth = 0;
+    let mut prev = ' ';
+    for c in line.chars() {
+        if depth > 0 {
+            match c {
+                '[' | '{' => depth += 1,
+                ']' | '}' => depth -= 1,
+                _ => {}
+            }
+            continue;
+        }
+        if matches!(c, '[' | '{') && (prev.is_ascii_alphanumeric() || prev == '_') {
+            depth = 1;
+            continue;
+        }
+        let c = if matches!(c, '(' | ')' | ',' | '[' | ']') { ' ' } else { c };
+        out.push(c);
+        prev = c;
+    }
+    out
+}
+
 pub fn parse(line: &str, load_bp: &mut dyn FnMut(&str) -> Result<Blueprint, String>) -> Result<Action, String> {
-    let clean: String = line.chars().map(|c| if matches!(c, '(' | ')' | ',') { ' ' } else { c }).collect();
+    let clean = clean_line(line);
     let t: Vec<&str> = clean.split_whitespace().collect();
-    let verb = t.first().map(|s| s.to_ascii_lowercase()).ok_or("empty action")?;
-    let block_arg = |i: usize| -> Result<Block, String> {
-        let s = t.get(i).ok_or("missing block name")?;
-        by_name(s).ok_or_else(|| format!("unknown block '{}' (see `blocks`)", s))
-    };
+    let verb = t.first().map(|s| s.trim_start_matches('/').to_ascii_lowercase()).ok_or("empty action")?;
+    let block_arg = |i: usize| -> Result<Block, String> { block_or_err(t.get(i).ok_or("missing block name")?) };
     Ok(match verb.as_str() {
         "move" | "walk" => {
             let d = t.get(1).ok_or("move needs a direction: north, south, east, west, up or down")?;
@@ -119,9 +142,13 @@ pub fn parse(line: &str, load_bp: &mut dyn FnMut(&str) -> Result<Blueprint, Stri
         "jump" => Action::Jump,
         "mine" | "dig" | "break" => Action::Mine(xyz(&t, 1)?),
         "place" | "put" => Action::Place(block_arg(1)?, xyz(&t, 2)?),
+        "setblock" => {
+            let p = xyz(&t, 1)?;
+            Action::Place(block_arg(4)?, p)
+        }
         "craft" => {
             let s = t.get(1).ok_or("craft needs an item")?;
-            let it = item_by_name(s).ok_or_else(|| format!("unknown item '{}' (see `recipes`)", s))?;
+            let it = item_or_err(s, " (see `recipes`)")?;
             let n = if t.len() > 2 { num(&t, 2, "count")?.max(1) as u32 } else { 1 };
             Action::Craft(it, n)
         }
@@ -158,7 +185,7 @@ pub fn parse(line: &str, load_bp: &mut dyn FnMut(&str) -> Result<Blueprint, Stri
         "wait" => Action::Wait(num(&t, 1, "ticks")?.clamp(0, 100000) as u32),
         "give" => {
             let s = t.get(1).ok_or("give needs an item")?;
-            let it = item_by_name(s).ok_or_else(|| format!("unknown item '{}'", s))?;
+            let it = item_or_err(s, "")?;
             let n = if t.len() > 2 { num(&t, 2, "count")?.max(1) as u32 } else { 64 };
             Action::Give(it, n)
         }
@@ -315,10 +342,21 @@ fn do_goto(w: &mut World, ai: usize, x: i32, y: Option<i32>, z: i32) -> Outcome 
     }
     w.ensure_area(here[0].min(x) - 8, here[2].min(z) - 8, here[0].max(x) + 8, here[2].max(z) + 8);
     let start = if nav::standable(w, here[0], here[1], here[2]) { here } else { nav::nearest_standable(w, here[0], here[1], here[2], 2).unwrap_or(here) };
+    let mut notes: Vec<String> = Vec::new();
     let target = match y {
         Some(y) if nav::standable(w, x, y, z) => [x, y, z],
         Some(y) => match nav::column_stand(w, x, z, y) {
-            Some(t) if (t[1] - y).abs() <= 2 => t,
+            Some(t) if (t[1] - y).abs() <= 2 => {
+                let step = if t[1] > y { 1 } else { -1 };
+                let mut why = Vec::new();
+                let mut k = y;
+                while k != t[1] {
+                    why.push(format!("({},{},{}) {}", x, k, z, nav::why_not_standable(w, x, k, z)));
+                    k += step;
+                }
+                notes.push(format!("{}, so it went to ({},{},{}), {} {}", why.join(" and "), t[0], t[1], t[2], (t[1] - y).abs(), if step > 0 { "higher" } else { "lower" }));
+                t
+            }
             Some(t) => return fail(format!("({},{},{}) is not a place to stand (needs 2 free cells and a solid block below); the nearest standing spot in that column is ({},{},{})", x, y, z, t[0], t[1], t[2])),
             None => return fail(format!("({},{},{}) is not a place to stand and that column has none", x, y, z)),
         },
@@ -353,7 +391,50 @@ fn do_goto(w: &mut World, ai: usize, x: i32, y: Option<i32>, z: i32) -> Outcome 
         }
     }
     stop_and_settle(w, ai);
-    ok(format!("walked {} steps to {}", path.len() - 1, fmt_pos(&w.agents[ai])))
+    let end = w.agents[ai].block();
+    if end != target {
+        notes.push(format!("ended at ({},{},{}), not at ({},{},{})", end[0], end[1], end[2], target[0], target[1], target[2]));
+    }
+    let steps = path.len() - 1;
+    let straight: i32 = (0..3).map(|k| (target[k] - start[k]).abs()).sum();
+    if steps as i32 > 3 * straight + 8 {
+        notes.push(format!("the path took {} steps for {} blocks in a straight line: the direct way is blocked", steps, straight));
+    }
+    let mut msg = format!("walked {} steps to {}", steps, fmt_pos(&w.agents[ai]));
+    for n in notes {
+        msg.push_str("; ");
+        msg.push_str(&n);
+    }
+    ok(msg)
+}
+
+fn do_tp(w: &mut World, ai: usize, p: [i32; 3]) -> Outcome {
+    if w.mode != Mode::Creative {
+        return fail("tp works only in creative mode".into());
+    }
+    w.ensure_around(p[0], p[2], 1);
+    let y = p[1].clamp(1, HEIGHT - 2);
+    let spot = if y == p[1] && nav::standable(w, p[0], y, p[2]) {
+        Some(p)
+    } else {
+        let col = nav::column_stand(w, p[0], p[2], y);
+        match col {
+            Some(c) if (c[1] - y).abs() <= 8 => Some(c),
+            _ => nav::nearest_standable(w, p[0], y, p[2], 4).or(col).or_else(|| nav::nearest_standable(w, p[0], y, p[2], 8)),
+        }
+    };
+    let s = match spot {
+        Some(s) => s,
+        None => return fail(format!("no place to stand in column {} {} or within 8 blocks of ({},{},{})", p[0], p[2], p[0], p[1], p[2])),
+    };
+    let why = if s == p { String::new() } else { nav::why_not_standable(w, p[0], p[1], p[2]) };
+    w.agents[ai].teleport(s);
+    crate::agent::refresh_contacts(w, ai);
+    if s == p {
+        ok(format!("teleported to ({},{},{})", s[0], s[1], s[2]))
+    } else {
+        ok(format!("teleported to ({},{},{}), the nearest place to stand: ({},{},{}) {}", s[0], s[1], s[2], p[0], p[1], p[2], why))
+    }
 }
 
 fn do_jump(w: &mut World, ai: usize) -> Outcome {
@@ -703,20 +784,7 @@ pub fn exec(w: &mut World, ai: usize, act: &Action, label: &str) -> Outcome {
                 ok(format!("now holding {} {}", w.agents[ai].count(*it), item_name(*it)))
             }
         }
-        Action::Tp(p) => {
-            if w.mode != Mode::Creative {
-                fail("tp works only in creative mode".into())
-            } else {
-                w.ensure_around(p[0], p[2], 1);
-                match nav::nearest_standable(w, p[0], p[1], p[2], 4) {
-                    Some(s) => {
-                        w.agents[ai].teleport(s);
-                        ok(format!("teleported to ({},{},{})", s[0], s[1], s[2]))
-                    }
-                    None => fail(format!("no free spot to stand near ({},{},{})", p[0], p[1], p[2])),
-                }
-            }
-        }
+        Action::Tp(p) => do_tp(w, ai, *p),
     };
     w.end_step();
     o.ticks = w.tick - t0;

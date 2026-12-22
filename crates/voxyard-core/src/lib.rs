@@ -9,6 +9,7 @@ pub mod mesh;
 pub mod nav;
 pub mod observe;
 pub mod save;
+pub mod survey;
 pub mod terrain;
 pub mod texture;
 pub mod world;

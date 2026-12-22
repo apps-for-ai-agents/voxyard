@@ -236,6 +236,21 @@ pub fn physics_tick(w: &mut World, i: usize) {
     a.last_fall = last_fall;
 }
 
+pub fn refresh_contacts(w: &mut World, i: usize) {
+    let a = &w.agents[i];
+    let p = a.pos;
+    let cx = p[0].div_euclid(U);
+    let cz = p[2].div_euclid(U);
+    let in_water = w.get(cx, (p[1] + 400).div_euclid(U), cz) == WATER;
+    let on_ladder = w.get(cx, (p[1] + 8).div_euclid(U), cz) == LADDER || w.get(cx, (p[1] + U).div_euclid(U), cz) == LADDER;
+    let (mn, mx) = aabb_at(p);
+    let on_ground = a.vel[1] <= 0 && sweep(w, mn, mx, 1, -1) == 0;
+    let a = &mut w.agents[i];
+    a.in_water = in_water;
+    a.on_ladder = on_ladder;
+    a.on_ground = on_ground;
+}
+
 pub fn isqrt(v: i64) -> i64 {
     if v <= 0 {
         return 0;

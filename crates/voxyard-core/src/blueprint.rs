@@ -135,7 +135,7 @@ pub fn from_json(j: &Json) -> Result<Blueprint, String> {
             let b = if vs == "skip" || vs == "any" || vs.is_empty() {
                 None
             } else {
-                Some(by_name(vs).ok_or_else(|| format!("palette '{}': unknown block '{}' (see `voxyard blocks`)", k, vs))?)
+                Some(block_or_err(vs).map_err(|e| format!("palette '{}': {}", k, e))?)
             };
             pal.retain(|(pc, _)| *pc != c);
             pal.push((c, b));

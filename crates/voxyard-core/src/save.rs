@@ -80,7 +80,7 @@ pub fn parse_steps(j: &Json) -> Result<Vec<(Step, Vec<([i32; 3], Block, bool)>)>
             }
             let p = [a[0].as_i64().ok_or("bad x")? as i32, a[1].as_i64().ok_or("bad y")? as i32, a[2].as_i64().ok_or("bad z")? as i32];
             let b = match &a[3] {
-                Json::Str(n) => by_name(n).ok_or_else(|| format!("unknown block '{}'", n))?,
+                Json::Str(n) => block_named(n).ok_or_else(|| format!("unknown block '{}'", n))?,
                 v => v.as_i64().ok_or("bad block")? as Block,
             };
             let placed = a.get(4).and_then(|v| v.as_i64()).unwrap_or(0) != 0;
@@ -117,7 +117,7 @@ pub fn load(src: &str) -> Result<World, String> {
         ag.fall_top = ag.pos[1];
         if let Some(inv) = a.get("inv").and_then(|v| v.as_obj()) {
             for (k, v) in inv {
-                if let Some(it) = item_by_name(k) {
+                if let Some(it) = item_named(k) {
                     if (it as usize) < INV_SLOTS {
                         ag.inv[it as usize] = v.as_i64().unwrap_or(0).max(0) as u32;
                     }
@@ -135,6 +135,9 @@ pub fn load(src: &str) -> Result<World, String> {
     }
     let p = w.agents[0].block();
     w.ensure_around(p[0], p[2], 1);
+    for i in 0..w.agents.len() {
+        crate::agent::refresh_contacts(&mut w, i);
+    }
     Ok(w)
 }
 

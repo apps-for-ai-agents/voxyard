@@ -164,3 +164,25 @@ pub fn column_stand(w: &World, x: i32, z: i32, near_y: i32) -> Option<[i32; 3]> 
     }
     None
 }
+
+pub fn why_not_standable(w: &World, x: i32, y: i32, z: i32) -> String {
+    if y >= HEIGHT - 1 {
+        return format!("is above the world (feet go at y 1..{})", HEIGHT - 2);
+    }
+    if y < 1 {
+        return format!("is below the world (feet go at y 1..{})", HEIGHT - 2);
+    }
+    let f = w.get(x, y, z);
+    if solid(f) {
+        return format!("is inside {}", name(f));
+    }
+    let h = w.get(x, y + 1, z);
+    if solid(h) {
+        return format!("has no headroom: {} at ({},{},{})", name(h), x, y + 1, z);
+    }
+    let mut g = y - 1;
+    while g > 0 && !solid(w.get(x, g, z)) && w.get(x, g, z) != WATER {
+        g -= 1;
+    }
+    format!("is in the air: {} is {} below", name(w.get(x, g, z)), y - g)
+}

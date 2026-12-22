@@ -120,6 +120,71 @@ impl World {
         w
     }
 
+    pub fn spawn_cell(&self) -> [i32; 3] {
+        match self.flat {
+            Some(g) => [0, g + 1, 0],
+            None => terrain::spawn_point(self.seed),
+        }
+    }
+
+    pub fn agent_index(&self, name: &str) -> Option<usize> {
+        self.agents.iter().position(|a| a.name == name).or_else(|| self.agents.iter().position(|a| a.name.eq_ignore_ascii_case(name)))
+    }
+
+    pub fn agent_names(&self) -> String {
+        self.agents.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+    }
+
+    pub fn no_agent(&self, name: &str) -> String {
+        format!("no agent '{}' (agents: {}); acting as '{}' adds it next to the spawn point", name, self.agent_names(), name)
+    }
+
+    pub fn join_agent(&mut self, name: &str) -> Result<usize, String> {
+        if name.is_empty() || name.len() > 24 || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_' || c == '-') {
+            return Err(format!("agent name '{}' must be 1 to 24 letters, digits, '_' or '-'", name));
+        }
+        if self.agent_index(name).is_some() {
+            return Err(format!("agent '{}' already exists", name));
+        }
+        let sp = self.spawn_cell();
+        self.ensure_around(sp[0], sp[2], 1);
+        let order = (0..=288).flat_map(|d2| (-12..=12).flat_map(move |dz| (-12..=12).filter(move |dx: &i32| dx * dx + dz * dz == d2).map(move |dx| (d2, dz, dx))));
+        let taken = |w: &World, c: [i32; 3]| {
+            w.agents.iter().any(|a| {
+                let (mn, mx) = a.aabb();
+                crate::agent::box_hits_block(mn, mx, c) || crate::agent::box_hits_block(mn, mx, [c[0], c[1] + 1, c[2]])
+            })
+        };
+        let spot = order
+            .into_iter()
+            .find_map(|(_, dz, dx)| {
+                let c = crate::nav::column_stand(self, sp[0] + dx, sp[2] + dz, sp[1])?;
+                ((c[1] - sp[1]).abs() <= 4 && self.getp(c) != WATER && !taken(self, c)).then_some(c)
+            })
+            .ok_or("no free place to stand within 12 blocks of the spawn point")?;
+        let i = self.agents.len();
+        self.agents.push(Agent::new(name, spot));
+        crate::agent::refresh_contacts(self, i);
+        let outer = self.recording.take();
+        self.begin_step(i, &format!("join {}", name));
+        self.end_step();
+        self.recording = outer;
+        Ok(i)
+    }
+
+    pub fn act_as(&mut self, name: Option<&str>) -> Result<(usize, Option<String>), String> {
+        let name = match name {
+            None => return Ok((0, None)),
+            Some(n) => n.trim(),
+        };
+        if let Some(i) = self.agent_index(name) {
+            return Ok((i, None));
+        }
+        let i = self.join_agent(name)?;
+        let b = self.agents[i].block();
+        Ok((i, Some(format!("new agent {} joined at ({},{},{}) next to the spawn point; agents: {}", self.agents[i].name, b[0], b[1], b[2], self.agent_names()))))
+    }
+
     pub fn base_block(&self, x: i32, y: i32, z: i32) -> Block {
         match self.flat {
             Some(g) => terrain::flat_block(y, g),

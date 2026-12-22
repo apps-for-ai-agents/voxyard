@@ -11,6 +11,7 @@ use voxyard_core::craft;
 use voxyard_core::json::Json;
 use voxyard_core::observe;
 use voxyard_core::save;
+use voxyard_core::survey::{self, SurveyOpts};
 use voxyard_core::{Mode, World};
 
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -18,9 +19,11 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 const USAGE: &str = "voxyard: a small headless voxel world that AI agents build in, with build checks
 
 usage:
-  voxyard new <world.vxy> [--seed N] [--mode creative|survival] [--flat Y]
-  voxyard observe <world.vxy> [--radius R] [--json]
-  voxyard act <world.vxy> <action> [<action>...] [--json]
+  voxyard new <world.vxy> [--seed N] [--mode creative|survival] [--flat Y] [--force]
+  voxyard observe <world.vxy> [--agent NAME] [--radius R] [--json]
+  voxyard act <world.vxy> [--agent NAME] <action> [<action>...] [--json]
+  voxyard survey <world.vxy> [--agent NAME] [--center X Z] [--size N] [--cell N] [--site WxD] [--json]
+  voxyard agents <world.vxy>                                        list agents, where they stand and what they did last
   voxyard check <world.vxy> [--region x1 y1 z1 x2 y2 z2] [--blueprint bp.json --at x y z [--rotate R]] [--max-span N] [--json]
   voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N] [--caption TEXT]
   voxyard export <world.vxy> <x1 y1 z1 x2 y2 z2> [--name NAME]    print placed blocks as a blueprint
@@ -29,6 +32,8 @@ usage:
   voxyard bench [--agents N] [--ticks N] [--actions N] [--json]
   voxyard blocks | recipes | actions | version
 
+--agent NAME acts as that agent; the first act as a new name adds it next to the spawn point
+survey maps up to 256x256 blocks (heights, water, trees, builds) and, with --site 9x9, the best flat sites
 world files are JSON (seed + every recorded change), so they diff and replay";
 
 pub fn die(msg: impl std::fmt::Display) -> ExitCode {
@@ -73,6 +78,8 @@ fn takes(flag: &str) -> usize {
     match flag {
         "--region" => 6,
         "--at" => 3,
+        "--center" => 2,
+        "--cell" | "--site" => 1,
         "--seed" | "--mode" | "--flat" | "--radius" | "--blueprint" | "--rotate" | "--max-span" | "--size" | "--yaw" | "--pitch" | "--agents-n" | "--ticks" | "--actions" | "--name" | "--agent" | "--step" | "--caption" => 1,
         "--agents" => 0,
         _ => 0,
@@ -133,6 +140,13 @@ impl Args {
     }
 }
 
+pub fn agent_of(w: &World, name: Option<&str>) -> Result<usize, String> {
+    match name {
+        None => Ok(0),
+        Some(n) => w.agent_index(n.trim()).ok_or_else(|| w.no_agent(n.trim())),
+    }
+}
+
 pub fn check_opts(a_region: Option<([i32; 3], [i32; 3])>, bp: Option<&str>, at: Option<[i32; 3]>, rot: i32, max_span: i32) -> Result<Opts, String> {
     let mut o = Opts { region: a_region, max_span, ..Opts::default() };
     if let Some(b) = bp {
@@ -173,6 +187,9 @@ fn run(cmd: &str, a: &Args) -> Result<ExitCode, String> {
         "actions" => println!("{}", HELP),
         "new" => {
             let p = path()?;
+            if std::path::Path::new(p).exists() && !a.has("--force") {
+                return Err(format!("{} already exists; pass --force to replace it with a new world", p));
+            }
             let mode = Mode::parse(a.val("--mode").unwrap_or("creative")).ok_or("--mode must be creative or survival")?;
             let w = match a.val("--flat") {
                 Some(g) => World::new_flat(g.parse().map_err(|_| "--flat needs a ground height")?, mode),
@@ -184,30 +201,68 @@ fn run(cmd: &str, a: &Args) -> Result<ExitCode, String> {
         }
         "observe" | "look" => {
             let w = read_world(path()?)?;
+            let ai = agent_of(&w, a.val("--agent"))?;
             let r = a.int("--radius", 5)? as i32;
             if json {
-                println!("{}", observe::observe_json(&w, 0, r).pretty());
+                println!("{}", observe::observe_json(&w, ai, r).pretty());
             } else {
-                print!("{}", observe::observe_text(&w, 0, r));
+                print!("{}", observe::observe_text(&w, ai, r));
+                if r > 16 {
+                    println!("(radius is capped at 16; `voxyard survey` maps up to 256x256 blocks)");
+                }
             }
         }
         "act" => {
             let p = path()?;
             let mut w = read_world(p)?;
+            let (ai, joined) = w.act_as(a.val("--agent"))?;
             let script = a.pos[1..].join("\n");
-            if script.trim().is_empty() {
+            if script.trim().is_empty() && joined.is_none() {
                 return Err(format!("no actions given\n{}", HELP));
             }
-            let res = run_script(&mut w, 0, &script, &mut load_blueprint);
+            let res = run_script(&mut w, ai, &script, &mut load_blueprint);
             write_world(p, &w)?;
             let okall = res.iter().all(|(_, o)| o.ok);
             if json {
                 let arr: Vec<Json> = res.iter().map(|(l, o)| Json::obj().set("action", l.as_str()).set("ok", o.ok).set("message", o.msg.as_str()).set("ticks", o.ticks).set("changed", o.changed)).collect();
-                println!("{}", Json::obj().set("ok", okall).set("results", arr).set("tick", w.tick).pretty());
+                let mut j = Json::obj().set("ok", okall).set("agent", w.agents[ai].name.as_str());
+                if let Some(n) = &joined {
+                    j = j.set("joined", n.as_str());
+                }
+                println!("{}", j.set("results", arr).set("tick", w.tick).pretty());
             } else {
+                if let Some(n) = &joined {
+                    println!("{}", n);
+                }
                 print!("{}", format_results(&res));
             }
             return Ok(if okall { ExitCode::SUCCESS } else { ExitCode::from(1) });
+        }
+        "survey" => {
+            let mut w = read_world(path()?)?;
+            let ai = agent_of(&w, a.val("--agent"))?;
+            let center = a.nums("--center")?.map(|v| [v[0], v[1]]);
+            let site = a.val("--site").map(survey::parse_site).transpose()?;
+            let o = SurveyOpts { center, size: a.int("--size", 128)? as i32, cell: a.int("--cell", 4)? as i32, site };
+            let sv = survey::survey(&mut w, ai, &o)?;
+            if json {
+                println!("{}", sv.json().pretty());
+            } else {
+                print!("{}", sv.text());
+            }
+        }
+        "agents" => {
+            let w = read_world(path()?)?;
+            if json {
+                let arr: Vec<Json> = w.agents.iter().enumerate().map(|(i, ag)| Json::obj().set("name", ag.name.as_str()).set("block", ag.block()).set("on_ground", ag.on_ground).set("last", w.log.iter().rev().find(|s| s.agent == i).map(|s| Json::from(s.action.as_str())).unwrap_or(Json::Null))).collect();
+                println!("{}", Json::from(arr).pretty());
+            } else {
+                for (i, ag) in w.agents.iter().enumerate() {
+                    let b = ag.block();
+                    let last = w.log.iter().enumerate().rev().find(|(_, s)| s.agent == i).map(|(k, s)| format!("step {}: {}", k + 1, s.action)).unwrap_or_else(|| "no steps yet".into());
+                    println!("{:<8} ({},{},{})  {}", ag.name, b[0], b[1], b[2], last);
+                }
+            }
         }
         "check" => {
             let w = read_world(path()?)?;

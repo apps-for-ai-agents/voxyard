@@ -78,6 +78,33 @@ fn nearby(w: &World, c: [i32; 3], r: i32) -> Vec<Near> {
     v
 }
 
+pub fn others(w: &World, ai: usize) -> Vec<(String, [i32; 3], i32, String)> {
+    let b = w.agents[ai].block();
+    let mut v: Vec<(String, [i32; 3], i32, String)> = Vec::new();
+    for (i, a) in w.agents.iter().enumerate() {
+        if i == ai {
+            continue;
+        }
+        let p = a.block();
+        let d = (p[0] - b[0]).abs().max((p[2] - b[2]).abs()).max((p[1] - b[1]).abs());
+        let at = v.iter().position(|e| e.2 > d).unwrap_or(v.len());
+        v.insert(at, (a.name.clone(), p, d, compass(p[0] - b[0], p[2] - b[2])));
+    }
+    v
+}
+
+pub fn others_line(w: &World, ai: usize, max: usize) -> Option<String> {
+    let o = others(w, ai);
+    if o.is_empty() {
+        return None;
+    }
+    let mut items: Vec<String> = o.iter().take(max).map(|(n, p, d, dir)| format!("{} ({},{},{}) {} {}", n, p[0], p[1], p[2], d, dir)).collect();
+    if o.len() > max {
+        items.push(format!("and {} more", o.len() - max));
+    }
+    Some(format!("other agents: {}", items.join("; ")))
+}
+
 fn height_char(d: i32) -> char {
     match d {
         0 => '0',
@@ -108,6 +135,10 @@ pub fn observe_text(w: &World, ai: usize, radius: i32) -> String {
     s.push_str(&format!("position ({:.2}, {:.2}, {:.2})  block ({},{},{})  {}\n", p[0], p[1], p[2], b[0], b[1], b[2], state));
     let inv: Vec<String> = a.inv.iter().enumerate().filter(|(_, n)| **n > 0).map(|(i, n)| format!("{} {}", item_name(i as Item), n)).collect();
     s.push_str(&format!("inventory: {}{}\n", if inv.is_empty() { "empty".to_string() } else { inv.join(", ") }, if w.mode.name() == "creative" { "  (creative: every block is free to place)" } else { "" }));
+    if let Some(l) = others_line(w, ai, 20) {
+        s.push_str(&l);
+        s.push('\n');
+    }
     let near = nearby(w, b, r.max(8));
     if !near.is_empty() {
         let items: Vec<String> = near.iter().take(8).map(|n| format!("{} {} {} ({},{},{})", n.what, n.dist, compass(n.at[0] - b[0], n.at[2] - b[2]), n.at[0], n.at[1], n.at[2])).collect();
@@ -200,6 +231,7 @@ pub fn observe_json(w: &World, ai: usize, radius: i32) -> Json {
                 .set("on_ladder", a.on_ladder),
         )
         .set("inventory", inv)
+        .set("other_agents", others(w, ai).into_iter().map(|(n, p, d, dir)| Json::obj().set("name", n).set("block", p).set("dist", d).set("dir", dir)).collect::<Vec<Json>>())
         .set("nearby", near)
         .set("grid", Json::obj().set("x0", b[0] - r).set("z0", b[2] - r).set("layers", layers).set("surface_top", tops).set("surface_y", heights))
         .set("legend", Json::Obj(BLOCKS.iter().map(|bi| (bi.ch.to_string(), Json::from(bi.name))).collect()))

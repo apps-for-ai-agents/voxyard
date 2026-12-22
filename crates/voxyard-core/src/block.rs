@@ -148,26 +148,252 @@ pub fn name(b: Block) -> &'static str {
     info(b).name
 }
 
+pub static ALIASES: &[(&str, &str)] = &[
+    ("grass", "turf"),
+    ("grass_block", "turf"),
+    ("moss_block", "turf"),
+    ("dirt", "soil"),
+    ("coarse_dirt", "soil"),
+    ("rooted_dirt", "soil"),
+    ("dirt_path", "soil"),
+    ("grass_path", "soil"),
+    ("podzol", "soil"),
+    ("mud", "soil"),
+    ("farmland", "soil"),
+    ("rock", "stone"),
+    ("smooth_stone", "stone"),
+    ("andesite", "stone"),
+    ("granite", "stone"),
+    ("tuff", "stone"),
+    ("cobble", "rubble"),
+    ("cobblestone", "rubble"),
+    ("cobblestone_wall", "rubble"),
+    ("mossy_cobblestone", "mossy_rubble"),
+    ("mossy_cobble", "mossy_rubble"),
+    ("mossy_stone", "mossy_rubble"),
+    ("mossy_cobblestone", "rubble"),
+    ("mossy_cobble", "rubble"),
+    ("*stone_bricks", "ashlar"),
+    ("stone_brick", "ashlar"),
+    ("stonebrick", "ashlar"),
+    ("cut_stone", "ashlar"),
+    ("polished_andesite", "ashlar"),
+    ("*stone_bricks", "stone"),
+    ("stone_brick", "stone"),
+    ("stonebrick", "stone"),
+    ("red_sand", "sand"),
+    ("log", "trunk"),
+    ("logs", "trunk"),
+    ("wood", "trunk"),
+    ("tree", "trunk"),
+    ("leaves", "foliage"),
+    ("leaf", "foliage"),
+    ("dark_oak_planks", "dark_planks"),
+    ("spruce_planks", "dark_planks"),
+    ("dark_oak", "dark_planks"),
+    ("spruce", "dark_planks"),
+    ("dark_wood", "dark_planks"),
+    ("dark_plank", "dark_planks"),
+    ("dark_oak", "planks"),
+    ("spruce", "planks"),
+    ("plank", "planks"),
+    ("wood_planks", "planks"),
+    ("wooden_planks", "planks"),
+    ("oak", "planks"),
+    ("birch", "planks"),
+    ("jungle", "planks"),
+    ("acacia", "planks"),
+    ("cherry", "planks"),
+    ("glass_pane", "glass"),
+    ("glass_panes", "glass"),
+    ("pane", "glass"),
+    ("window", "glass"),
+    ("bricks", "brick"),
+    ("brick_block", "brick"),
+    ("red_bricks", "brick"),
+    ("deepslate_bricks", "slate"),
+    ("quartz_bricks", "marble"),
+    ("clay_block", "clay"),
+    ("snow_block", "snow"),
+    ("powder_snow", "snow"),
+    ("packed_ice", "ice"),
+    ("blue_ice", "ice"),
+    ("hay", "thatch"),
+    ("hay_block", "thatch"),
+    ("hay_bale", "thatch"),
+    ("straw", "thatch"),
+    ("roof_tiles", "tiles"),
+    ("roof_tile", "tiles"),
+    ("roof", "tiles"),
+    ("shingles", "tiles"),
+    ("tile", "tiles"),
+    ("terracotta", "tiles"),
+    ("*_terracotta", "tiles"),
+    ("terracotta", "brick"),
+    ("deepslate", "slate"),
+    ("cobbled_deepslate", "slate"),
+    ("polished_deepslate", "slate"),
+    ("deepslate_tiles", "slate"),
+    ("blackstone", "slate"),
+    ("polished_blackstone", "slate"),
+    ("quartz", "marble"),
+    ("quartz_block", "marble"),
+    ("smooth_quartz", "marble"),
+    ("quartz_pillar", "marble"),
+    ("chiseled_quartz_block", "marble"),
+    ("calcite", "marble"),
+    ("diorite", "marble"),
+    ("polished_diorite", "marble"),
+    ("wool", "cloth_white"),
+    ("cloth", "cloth_white"),
+    ("white_wool", "cloth_white"),
+    ("red_wool", "cloth_red"),
+    ("blue_wool", "cloth_blue"),
+    ("light_blue_wool", "cloth_blue"),
+    ("wooden_door", "door"),
+    ("doors", "door"),
+    ("ladders", "ladder"),
+    ("torches", "torch"),
+    ("wall_torch", "torch"),
+    ("light", "lamp"),
+    ("lantern", "lamp"),
+    ("lamps", "lamp"),
+    ("glowstone", "lamp"),
+    ("sea_lantern", "lamp"),
+    ("redstone_lamp", "lamp"),
+    ("shroomlight", "lamp"),
+    ("crafting_table", "workbench"),
+    ("bench", "workbench"),
+    ("table", "workbench"),
+    ("stair", "stairs"),
+    ("steps", "stairs"),
+    ("step", "stairs"),
+    ("*_coal_ore", "coal_ore"),
+    ("*_iron_ore", "iron_ore"),
+    ("*_log", "trunk"),
+    ("*_wood", "trunk"),
+    ("*_stem", "trunk"),
+    ("*_leaves", "foliage"),
+    ("*_planks", "planks"),
+    ("*_bricks", "brick"),
+    ("*_glass", "glass"),
+    ("*_glass_pane", "glass"),
+    ("*_door", "door"),
+    ("*_torch", "torch"),
+    ("*_lantern", "lamp"),
+    ("*_froglight", "lamp"),
+    ("*_stairs", "stairs"),
+];
+
 fn norm(s: &str) -> String {
-    s.trim().to_ascii_lowercase().replace([' ', '-'], "_")
+    let mut t = s.trim().to_ascii_lowercase().replace([' ', '-'], "_");
+    if let Some(r) = t.strip_prefix("minecraft:") {
+        t = r.to_string();
+    }
+    if let Some(i) = t.find(['[', '{']) {
+        t.truncate(i);
+    }
+    t
+}
+
+fn exact(n: &str) -> Option<Block> {
+    BLOCKS.iter().position(|bi| bi.name == n).map(|i| i as Block)
+}
+
+pub fn block_named(n: &str) -> Option<Block> {
+    exact(n)
+}
+
+pub fn item_named(n: &str) -> Option<Item> {
+    ITEMS.iter().find(|(_, nm)| *nm == n).map(|(i, _)| *i).or_else(|| exact(n))
+}
+
+fn alias_matches(pat: &str, n: &str) -> bool {
+    match pat.strip_prefix('*') {
+        Some(suffix) => n.ends_with(suffix),
+        None => pat == n,
+    }
+}
+
+fn alias_of(n: &str) -> Option<Block> {
+    ALIASES.iter().filter(|(pat, _)| alias_matches(pat, n)).find_map(|(_, target)| exact(target))
 }
 
 pub fn by_name(s: &str) -> Option<Block> {
     let n = norm(s);
-    let alias = match n.as_str() {
-        "grass" => "turf",
-        "dirt" => "soil",
-        "cobble" | "cobblestone" => "rubble",
-        "log" | "wood" => "trunk",
-        "leaves" => "foliage",
-        "plank" | "wood_planks" => "planks",
-        "stair" | "steps" | "step" => "stairs",
-        "light" | "lantern" => "lamp",
-        "crafting_table" | "bench" => "workbench",
-        "wool" | "cloth" => "cloth_white",
-        o => o,
+    exact(&n).or_else(|| alias_of(&n))
+}
+
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut d = vec![vec![0usize; b.len() + 1]; a.len() + 1];
+    for (i, row) in d.iter_mut().enumerate() {
+        row[0] = i;
+    }
+    for j in 0..=b.len() {
+        d[0][j] = j;
+    }
+    for i in 1..=a.len() {
+        for j in 1..=b.len() {
+            let cost = (a[i - 1] != b[j - 1]) as usize;
+            let mut v = (d[i - 1][j] + 1).min(d[i][j - 1] + 1).min(d[i - 1][j - 1] + cost);
+            if i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1] {
+                v = v.min(d[i - 2][j - 2] + 1);
+            }
+            d[i][j] = v;
+        }
+    }
+    d[a.len()][b.len()]
+}
+
+fn closest(n: &str, cands: &[(&str, &'static str)]) -> Vec<&'static str> {
+    let limit = (n.chars().count() / 3).clamp(1, 3);
+    let dists: Vec<usize> = cands.iter().map(|(key, _)| edit_distance(n, key)).collect();
+    let toks: Vec<&str> = n.split('_').filter(|t| t.len() >= 3 && *t != "block").collect();
+    let mut out: Vec<&'static str> = Vec::new();
+    let mut add = |c: &'static str| {
+        if !out.contains(&c) && out.len() < 3 {
+            out.push(c);
+        }
     };
-    BLOCKS.iter().position(|bi| bi.name == alias).map(|i| i as Block)
+    for d in 0..=limit {
+        for (i, (_, canon)) in cands.iter().enumerate() {
+            if dists[i] == d {
+                add(canon);
+            }
+        }
+    }
+    for (key, canon) in cands.iter() {
+        if key.split('_').any(|k| toks.contains(&k)) {
+            add(canon);
+        }
+    }
+    out
+}
+
+fn did_you_mean(v: &[&str]) -> String {
+    match v {
+        [] => String::new(),
+        [a] => format!("; did you mean {}?", a),
+        [rest @ .., last] => format!("; did you mean {} or {}?", rest.join(", "), last),
+    }
+}
+
+pub fn suggest_blocks(s: &str) -> Vec<&'static str> {
+    let mut cands: Vec<(&str, &'static str)> = BLOCKS.iter().skip(1).map(|bi| (bi.name, bi.name)).collect();
+    for &(pat, target) in ALIASES.iter() {
+        if !pat.starts_with('*') {
+            if let Some(b) = exact(target) {
+                cands.push((pat, name(b)));
+            }
+        }
+    }
+    closest(&norm(s), &cands)
+}
+
+pub fn block_or_err(s: &str) -> Result<Block, String> {
+    by_name(s).ok_or_else(|| format!("unknown block '{}'{} (see `blocks`)", s, did_you_mean(&suggest_blocks(s))))
 }
 
 pub fn by_char(c: char) -> Option<Block> {
@@ -181,23 +407,40 @@ pub fn item_name(it: Item) -> &'static str {
     ITEMS.iter().find(|(i, _)| *i == it).map(|(_, n)| *n).unwrap_or("unknown")
 }
 
+static ITEM_ALIASES: &[(&str, &str)] = &[
+    ("sticks", "stick"),
+    ("wooden_pickaxe", "wood_pick"),
+    ("wood_pickaxe", "wood_pick"),
+    ("wooden_pick", "wood_pick"),
+    ("stone_pickaxe", "stone_pick"),
+    ("wooden_axe", "wood_axe"),
+    ("wooden_shovel", "wood_shovel"),
+    ("coal_lump", "coal"),
+    ("charcoal", "coal"),
+];
+
 pub fn item_by_name(s: &str) -> Option<Item> {
     let n = norm(s);
-    let alias = match n.as_str() {
-        "sticks" => "stick",
-        "wooden_pickaxe" | "wood_pickaxe" | "wooden_pick" => "wood_pick",
-        "stone_pickaxe" => "stone_pick",
-        "wooden_axe" => "wood_axe",
-        "wooden_shovel" => "wood_shovel",
-        "torches" => "torch",
-        "doors" => "door",
-        "ladders" => "ladder",
-        o => o,
-    };
-    if let Some((i, _)) = ITEMS.iter().find(|(_, nm)| *nm == alias) {
+    let n = ITEM_ALIASES.iter().find(|(k, _)| *k == n).map(|(_, v)| v.to_string()).unwrap_or(n);
+    if let Some((i, _)) = ITEMS.iter().find(|(_, nm)| *nm == n) {
         return Some(*i);
     }
-    by_name(alias)
+    by_name(&n)
+}
+
+pub fn item_or_err(s: &str, hint: &str) -> Result<Item, String> {
+    item_by_name(s).ok_or_else(|| {
+        let mut cands: Vec<(&str, &'static str)> = ITEMS.iter().map(|(_, n)| (*n, *n)).collect();
+        for &(k, v) in ITEM_ALIASES.iter() {
+            if let Some(&(_, n)) = ITEMS.iter().find(|(_, nm)| *nm == v) {
+                cands.push((k, n));
+            }
+        }
+        for bi in BLOCKS.iter().skip(1) {
+            cands.push((bi.name, bi.name));
+        }
+        format!("unknown item '{}'{}{}", s, did_you_mean(&closest(&norm(s), &cands)), hint)
+    })
 }
 
 pub fn is_block_item(it: Item) -> bool {
@@ -231,5 +474,76 @@ mod tests {
         assert_eq!(by_name("Cobblestone"), Some(RUBBLE));
         assert_eq!(item_by_name("stick"), Some(ITEM_STICK));
         assert_eq!(by_char('^'), Some(STAIRS));
+    }
+
+    #[test]
+    fn minecraft_ids_resolve() {
+        let want: &[(&str, Block)] = &[
+            ("oak_planks", PLANKS),
+            ("birch_planks", PLANKS),
+            ("minecraft:oak_planks", PLANKS),
+            ("oak_log", TRUNK),
+            ("stripped_spruce_log", TRUNK),
+            ("log", TRUNK),
+            ("grass_block", TURF),
+            ("dirt", SOIL),
+            ("cobblestone", RUBBLE),
+            ("oak_stairs", STAIRS),
+            ("stone_stairs", STAIRS),
+            ("stone_brick_stairs", STAIRS),
+            ("oak_stairs[facing=north,half=bottom]", STAIRS),
+            ("oak_door", DOOR),
+            ("glass_pane", GLASS),
+            ("white_stained_glass", GLASS),
+            ("glowstone", LAMP),
+            ("bricks", BRICK),
+            ("crafting_table", WORKBENCH),
+            ("hay_block", THATCH),
+            ("quartz_block", MARBLE),
+            ("deepslate", SLATE),
+            ("red_wool", CLOTH_RED),
+            ("oak_leaves", FOLIAGE),
+            ("Oak Planks", PLANKS),
+        ];
+        for (id, b) in want {
+            assert_eq!(by_name(id), Some(*b), "{}", id);
+        }
+    }
+
+    #[test]
+    fn alias_rows_skip_missing_targets() {
+        for (pat, target) in ALIASES.iter() {
+            assert!(pat.starts_with('*') || !pat.contains('*'), "{}", pat);
+            if exact(target).is_none() {
+                assert!(["ashlar", "dark_planks", "tiles", "mossy_rubble"].contains(target), "alias {} -> {} names no block", pat, target);
+            }
+        }
+        let expect = |id: &str, first: &str, fallback: Block| match exact(first) {
+            Some(b) => assert_eq!(by_name(id), Some(b), "{}", id),
+            None => assert_eq!(by_name(id), Some(fallback), "{}", id),
+        };
+        expect("stone_bricks", "ashlar", STONE);
+        expect("cracked_stone_bricks", "ashlar", STONE);
+        expect("spruce_planks", "dark_planks", PLANKS);
+        expect("dark_oak_planks", "dark_planks", PLANKS);
+        expect("mossy_cobblestone", "mossy_rubble", RUBBLE);
+        if exact("tiles").is_none() {
+            assert_eq!(by_name("roof_tiles"), None);
+            assert_eq!(by_name("terracotta"), Some(BRICK));
+        }
+    }
+
+    #[test]
+    fn unknown_names_suggest_the_closest() {
+        let e = block_or_err("plnks").unwrap_err();
+        assert_eq!(e, "unknown block 'plnks'; did you mean planks? (see `blocks`)");
+        assert!(block_or_err("brcik").unwrap_err().contains("did you mean brick?"));
+        assert!(block_or_err("stone_slab").unwrap_err().contains("did you mean stone"));
+        assert!(block_or_err("oak_slab").unwrap_err().contains("planks"));
+        let e = block_or_err("diamond_block").unwrap_err();
+        assert_eq!(e, "unknown block 'diamond_block' (see `blocks`)");
+        assert!(item_or_err("diamond_pickaxe", "").unwrap_err().contains("stone_pick"), "{}", item_or_err("diamond_pickaxe", "").unwrap_err());
+        assert_eq!(item_by_name("wooden_pickaxe"), Some(ITEM_WOOD_PICK));
+        assert_eq!(item_by_name("torches"), Some(TORCH));
     }
 }
