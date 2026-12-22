@@ -1,0 +1,50 @@
+{
+ "name": "cottage",
+ "layers": [
+  [
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp",
+   "ppppppp"
+  ],
+  [
+   "ppppppp",
+   "p.....p",
+   "p.....p",
+   "p..t..p",
+   "p.....p",
+   "p.....p",
+   "pppDppp"
+  ],
+  [
+   "ppGpGpp",
+   "p.....p",
+   "G.....G",
+   "p.....p",
+   "G.....G",
+   "p.....p",
+   "pppDppp"
+  ],
+  [
+   "ppppppp",
+   "p.....p",
+   "p.....p",
+   "p.....p",
+   "p.....p",
+   "p.....p",
+   "ppppppp"
+  ],
+  [
+   "hhhhhhh",
+   "hhhhhhh",
+   "hhhhhhh",
+   "hhhhhhh",
+   "hhhhhhh",
+   "hhhhhhh",
+   "hhhhhhh"
+  ]
+ ]
+}

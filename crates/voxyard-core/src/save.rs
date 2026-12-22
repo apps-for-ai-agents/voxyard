@@ -9,7 +9,11 @@ pub const VERSION: i64 = 1;
 
 pub fn save(w: &World) -> String {
     let mut s = String::new();
-    let _ = write!(s, "{{\"format\":\"{}\",\"version\":{},\"seed\":{},\"mode\":\"{}\",\"tick\":{},\n\"agents\":[", FORMAT, VERSION, w.seed, w.mode.name(), w.tick);
+    let terrain = match w.flat {
+        Some(g) => format!("flat:{}", g),
+        None => "hills".to_string(),
+    };
+    let _ = write!(s, "{{\"format\":\"{}\",\"version\":{},\"seed\":{},\"terrain\":\"{}\",\"mode\":\"{}\",\"tick\":{},\n\"agents\":[", FORMAT, VERSION, w.seed, terrain, w.mode.name(), w.tick);
     for (i, a) in w.agents.iter().enumerate() {
         if i > 0 {
             s.push(',');
@@ -95,6 +99,13 @@ pub fn load(src: &str) -> Result<World, String> {
     let seed = j.get("seed").and_then(|v| v.as_f64()).ok_or("missing seed")? as u64;
     let mode = j.str_of("mode").and_then(Mode::parse).unwrap_or(Mode::Creative);
     let mut w = World::empty(seed, mode);
+    if let Some(t) = j.str_of("terrain") {
+        if let Some(g) = t.strip_prefix("flat:") {
+            w.flat = Some(g.trim().parse::<i32>().map_err(|_| format!("bad terrain '{}'", t))?);
+        } else if t != "hills" {
+            return Err(format!("unknown terrain '{}'", t));
+        }
+    }
     for (step, sets) in parse_steps(&j)? {
         apply_step(&mut w, step, &sets);
     }
@@ -116,7 +127,11 @@ pub fn load(src: &str) -> Result<World, String> {
         w.agents.push(ag);
     }
     if w.agents.is_empty() {
-        w.agents.push(Agent::new("a", crate::terrain::spawn_point(seed)));
+        let sp = match w.flat {
+            Some(g) => [0, g + 1, 0],
+            None => crate::terrain::spawn_point(seed),
+        };
+        w.agents.push(Agent::new("a", sp));
     }
     let p = w.agents[0].block();
     w.ensure_around(p[0], p[2], 1);

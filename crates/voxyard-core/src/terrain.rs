@@ -234,6 +234,31 @@ pub fn block_at(seed: u64, x: i32, y: i32, z: i32) -> Block {
     AIR
 }
 
+pub fn flat_block(y: i32, ground: i32) -> Block {
+    if y <= 0 {
+        BEDROCK
+    } else if y < ground - 3 {
+        STONE
+    } else if y < ground {
+        SOIL
+    } else if y == ground {
+        TURF
+    } else {
+        AIR
+    }
+}
+
+pub fn gen_chunk_flat(ground: i32, out: &mut [u8]) {
+    for y in 0..HEIGHT {
+        let b = flat_block(y, ground);
+        for lz in 0..CS {
+            for lx in 0..CS {
+                out[cidx(lx, y, lz)] = b;
+            }
+        }
+    }
+}
+
 #[inline]
 pub fn cidx(lx: i32, y: i32, lz: i32) -> usize {
     ((y * CS + lz) * CS + lx) as usize

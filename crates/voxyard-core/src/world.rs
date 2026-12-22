@@ -1,7 +1,7 @@
 use crate::agent::Agent;
 use crate::block::*;
 use crate::terrain::{self, cidx, CS, HEIGHT};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::hash::{BuildHasherDefault, Hasher};
 
 #[derive(Default)]
@@ -20,6 +20,7 @@ impl Hasher for Fx {
     }
 }
 pub type FxMap<K, V> = HashMap<K, V, BuildHasherDefault<Fx>>;
+pub type FxSet<K> = HashSet<K, BuildHasherDefault<Fx>>;
 
 const CVOL: usize = (CS * CS * HEIGHT) as usize;
 
@@ -29,9 +30,12 @@ pub struct Chunk {
 }
 
 impl Chunk {
-    fn new(seed: u64, cx: i32, cz: i32) -> Chunk {
+    fn new(seed: u64, flat: Option<i32>, cx: i32, cz: i32) -> Chunk {
         let mut blocks = vec![0u8; CVOL].into_boxed_slice();
-        terrain::gen_chunk(seed, cx, cz, &mut blocks);
+        match flat {
+            Some(g) => terrain::gen_chunk_flat(g, &mut blocks),
+            None => terrain::gen_chunk(seed, cx, cz, &mut blocks),
+        }
         Chunk { blocks, placed: vec![0u64; CVOL / 64].into_boxed_slice() }
     }
 }
@@ -78,6 +82,7 @@ pub struct Step {
 
 pub struct World {
     pub seed: u64,
+    pub flat: Option<i32>,
     pub mode: Mode,
     pub tick: u64,
     chunks: FxMap<u64, Box<Chunk>>,
@@ -102,7 +107,22 @@ impl World {
     }
 
     pub fn empty(seed: u64, mode: Mode) -> World {
-        World { seed, mode, tick: 0, chunks: FxMap::default(), agents: Vec::new(), log: Vec::new(), recording: None, falling: Vec::new() }
+        World { seed, flat: None, mode, tick: 0, chunks: FxMap::default(), agents: Vec::new(), log: Vec::new(), recording: None, falling: Vec::new() }
+    }
+
+    pub fn new_flat(ground: i32, mode: Mode) -> World {
+        let mut w = World::empty(0, mode);
+        w.flat = Some(ground.clamp(2, HEIGHT - 8));
+        w.agents.push(Agent::new("a", [0, ground + 1, 0]));
+        w.ensure_around(0, 0, 2);
+        w
+    }
+
+    pub fn base_block(&self, x: i32, y: i32, z: i32) -> Block {
+        match self.flat {
+            Some(g) => terrain::flat_block(y, g),
+            None => terrain::block_at(self.seed, x, y, z),
+        }
     }
 
     pub fn chunk_count(&self) -> usize {
@@ -110,8 +130,8 @@ impl World {
     }
 
     pub fn ensure_chunk(&mut self, cx: i32, cz: i32) {
-        let seed = self.seed;
-        self.chunks.entry(ckey(cx, cz)).or_insert_with(|| Box::new(Chunk::new(seed, cx, cz)));
+        let (seed, flat) = (self.seed, self.flat);
+        self.chunks.entry(ckey(cx, cz)).or_insert_with(|| Box::new(Chunk::new(seed, flat, cx, cz)));
     }
 
     pub fn ensure_area(&mut self, x0: i32, z0: i32, x1: i32, z1: i32) {
@@ -139,7 +159,7 @@ impl World {
         }
         match self.chunks.get(&ckey(x.div_euclid(CS), z.div_euclid(CS))) {
             Some(c) => c.blocks[cidx(x.rem_euclid(CS), y, z.rem_euclid(CS))],
-            None => terrain::block_at(self.seed, x, y, z),
+            None => self.base_block(x, y, z),
         }
     }
 
@@ -339,6 +359,7 @@ impl World {
         let mut h: u64 = 0xcbf29ce484222325;
         let mut eat = |v: u64| h = (h ^ v).wrapping_mul(0x100000001b3);
         eat(self.seed);
+        eat(self.flat.map(|g| g as u64 + 1).unwrap_or(0));
         eat(self.tick);
         for a in &self.agents {
             for k in 0..3 {
