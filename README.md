@@ -25,7 +25,7 @@ irm https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-windo
 cargo install --locked --git https://github.com/mikamika06/voxyard voxyard
 ```
 
-Each line puts a single `voxyard` binary in the current folder (on Windows, `voxyard-windows-x86_64\voxyard.exe`); move it onto your PATH. The macOS binaries are not signed: if you download one with a browser instead of `curl`, clear the quarantine flag once with `xattr -d com.apple.quarantine voxyard`.
+The download lines put a single `voxyard` binary in the current folder (on Windows, `voxyard-windows-x86_64\voxyard.exe`); move it onto your PATH. `cargo install` puts it in `~/.cargo/bin`. The macOS binaries are not signed: if you download one with a browser instead of `curl`, clear the quarantine flag once with `xattr -d com.apple.quarantine voxyard`.
 
 ## Numbers
 
