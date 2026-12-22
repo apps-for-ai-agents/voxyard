@@ -236,6 +236,23 @@ impl World {
         }
     }
 
+    pub fn rewind_to(&mut self, steps: usize) {
+        while self.log.len() > steps {
+            let st = self.log.pop().unwrap();
+            for c in st.changes.iter().rev() {
+                self.setp(c.pos, c.old, c.old_placed);
+            }
+        }
+        self.falling.clear();
+        if let Some(last) = self.log.last() {
+            let (ai, pos) = (last.agent, last.pos);
+            if let Some(a) = self.agents.get_mut(ai) {
+                a.pos = pos;
+                a.vel = [0; 3];
+            }
+        }
+    }
+
     pub fn recording(&self) -> bool {
         self.recording.is_some()
     }

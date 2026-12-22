@@ -8,7 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 BIN = os.environ.get("VOXYARD", os.path.join(ROOT, "target", "release", "voxyard"))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "out")
-SEED = 35
+SEED = int(os.environ.get("VOXYARD_SEED", "35"))
 
 
 class Mcp:
@@ -57,6 +57,10 @@ def pick_site(obs, size=9):
             cells = [(xi + dx, zi + dz) for dz in range(size) for dx in range(size)]
             if any(tops[z][x] != "g" for x, z in cells):
                 continue
+            front = [(x, z) for z in range(zi + size, min(n, zi + size + 5)) for x in range(max(0, xi - 2), min(n, xi + size + 3))]
+            side = [(x, z) for z in range(max(0, zi - 1), min(n, zi + size + 5)) for x in range(xi + size, min(n, xi + size + 4))]
+            if any(tops[z][x] in "*L~" for x, z in front + side):
+                continue
             hh = [hs[z][x] for x, z in cells]
             spread = max(hh) - min(hh)
             d = abs(xi + size // 2 - n // 2) + abs(zi + size // 2 - n // 2)
@@ -83,6 +87,13 @@ def main():
     _, sx, sz, top, low = pick_site(obs)
     floor_y = top + 1
     say("agent", f"site at x {sx}..{sx + 8}, z {sz}..{sz + 8}; ground from y {low} to {top}. Floor goes at y {floor_y}, on a rubble plinth.")
+
+    spot = (sx + 11, sz + 6)
+    txt, _, err = m.tool("act", actions=f"goto {spot[0]} {spot[1]}")
+    say("voxyard", txt.strip())
+    if err:
+        txt, _, _ = m.tool("act", actions=f"tp {spot[0]} {top + 1} {spot[1]}")
+        say("voxyard", txt.strip())
 
     txt, _, err = m.tool("fill", **{"from": [sx + 1, low + 1, sz + 1], "to": [sx + 7, floor_y - 1, sz + 7], "block": "rubble", "mode": "keep"})
     say("voxyard", txt.strip())

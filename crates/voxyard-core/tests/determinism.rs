@@ -101,3 +101,16 @@ fn crowd_physics_is_deterministic() {
     println!("crowd hash = {:016x}", a.state_hash());
     assert_eq!(a.state_hash(), CROWD_HASH);
 }
+
+#[test]
+fn rewind_matches_history() {
+    let a = scripted(7);
+    let full = save::save(&a);
+    let mut b = save::load(&full).unwrap();
+    let n = b.log.len();
+    let (lo, hi) = a.edit_bounds().unwrap();
+    b.rewind_to(0);
+    let fresh = World::new(7, Mode::Creative);
+    assert_eq!(b.region_hash(lo, hi), fresh.region_hash(lo, hi));
+    assert!(n > 0);
+}
