@@ -10,11 +10,11 @@
 cargo install --path crates/voxyard
 ```
 
-- **Fast.** 16 agents walking and jumping with full collision physics run at 590,000 to 1,150,000 world ticks per second on one core, against a Java server's fixed 20: 29,000× to 57,000×. A single agent runs at 10 to 23 million ticks per second. (`voxyard bench`, AMD EPYC 7B13 Linux and Apple Silicon macOS.)
-- **1,000 agent actions in 4 to 7 ms.** Moves, jumps, place, mine, craft, observe and a full build check every tenth action, through the same text API the agent uses. They cover 5,400 game ticks, which is 270 seconds on a 20-tick server.
-- **Small.** The whole program (world, terrain, physics, checks, MCP server, PNG renderer) is an 865 KB binary on macOS arm64 and 1.0 MB on Linux x86-64, with no runtime dependencies. The browser viewer is WASM_SIZE of WebAssembly.
+- **Fast.** 16 agents walking and jumping with full collision physics run at 520,000 to 1,150,000 world ticks per second on one core, against a Java server's fixed 20: 26,000× to 57,000×. A single agent runs at 8.8 to 23 million ticks per second. (`voxyard bench`, 13 runs on an AMD EPYC 7B13 Linux box and an Apple Silicon Mac, both shared and under load.)
+- **1,000 agent actions in about 7 ms** (3.8 to 11.5 ms across the same runs). Moves, jumps, place, mine, craft, observe and a full build check every tenth action, through the same text API the agent uses. They cover 5,400 game ticks, which is 270 seconds on a 20-tick server.
+- **Small.** The whole program (world, terrain, physics, checks, MCP server, PNG renderer) is an 865 KB binary on macOS arm64 and 1.0 MB on Linux x86-64, with no runtime dependencies. The browser viewer is 94 KB of WebAssembly (161 KB as one HTML file with the demo world inlined).
 - **Checks with coordinates and fixes.** Roof holes, unreachable doors, unsupported bridge spans, stairs too steep, dark rooms, floating structures and blueprint-vs-built diffs, as text or JSON. Every issue carries a fix that is itself a valid action script; the golden tests apply it and require the next check to pass.
-- **Deterministic.** Integer-only terrain and physics: the same seed and actions give bit-identical worlds on macOS arm64 and Linux x86-64 (pinned hashes in `tests/determinism.rs`).
+- **Deterministic.** Integer-only terrain and physics: the same seed and actions give bit-identical worlds on macOS arm64 and Linux x86-64 (pinned hashes in `crates/voxyard-core/tests/determinism.rs`; the demo's saved world is byte-identical on both).
 
 ## Use it from an agent (MCP)
 
@@ -33,15 +33,20 @@ Claude Code: `claude mcp add voxyard -- voxyard mcp world.vxy`. Tools: `new_worl
 ```sh
 voxyard new w.vxy --seed 19
 voxyard observe w.vxy
-voxyard act w.vxy "build demo/cottage.json at 1 53 -9"
+voxyard act w.vxy "fill -4 51 -9 2 52 -3 rubble keep" "build demo/cottage.json at -5 53 -10"
 voxyard check w.vxy
 voxyard render w.vxy house.png
 ```
 
-What `check` says about the demo cottage before the agent fixes it:
+What `check` says about the demo cottage before the agent fixes it (the blueprint has two typos in the roof, and the site slopes away from the door). Exit code 1 means there are errors; `--json` gives the same report as data:
 
 ```
-CHECK_SAMPLE
+voxyard check: FAIL  2 errors, 0 warnings  (1 structure, region (-6,50,-11)-(4,60,-1))
+#1 house  9x9x9  (-5,51,-10)-(3,59,-2)  274 blocks, 1 door
+  error   door_unreachable  door at (-1,54,-3) unreachable from ground: its threshold is 3 blocks above the ground at (-1,50,-2) and no stairs or ladder lead up to it
+          fix: place stairs -1 53 -2; fill -1 51 -2 -1 52 -2 rubble; place stairs -1 52 -1; fill -1 51 -1 -1 51 -1 rubble; place stairs -1 51 0; fill -1 50 0 -1 50 0 rubble; place stairs -1 50 1
+  error   roof_hole         house has 2 holes in the roof at (-1,58,-7), (1,59,-6)
+          fix: place thatch -1 58 -7; place thatch 1 59 -6
 ```
 
 Actions: `move`, `goto`, `jump`, `mine`, `place`, `craft`, `fill`, `build` (blueprint, with rotation), `wait`, and in creative mode `give` and `tp`. Blueprints are JSON with one string per row, so an LLM can write them. `voxyard actions`, `voxyard blocks` and `voxyard recipes` print the full reference.

@@ -84,7 +84,12 @@ def main():
     obs = json.loads(m.tool("observe", radius=16, format="json")[0])
     me = obs["agent"]["block"]
     say("agent", f"I stand at {tuple(me)}. Looking for a 9x9 grassy spot for my cottage.")
-    _, sx, sz, top, low = pick_site(obs)
+    site = pick_site(obs)
+    if site is None:
+        say("agent", "no flat 9x9 grassy spot without trees within 16 blocks; try another seed")
+        m.close()
+        sys.exit(2)
+    _, sx, sz, top, low = site
     floor_y = top + 1
     say("agent", f"site at x {sx}..{sx + 8}, z {sz}..{sz + 8}; ground from y {low} to {top}. Floor goes at y {floor_y}, on a rubble plinth.")
 
