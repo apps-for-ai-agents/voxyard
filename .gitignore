@@ -1,6 +1,4 @@
 target/
-.box-out/
-box-out/
 *.tmp
 /out/
 demo/out/

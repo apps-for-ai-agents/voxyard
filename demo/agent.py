@@ -6,14 +6,14 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.environ.get("VOXYARD", os.path.join(ROOT, "target", "release", "voxyard"))
+BIN = os.environ.get("VOXYARD", os.path.join(ROOT, "target", "release", "voxyard" + (".exe" if os.name == "nt" else "")))
 OUT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "out")
 SEED = int(os.environ.get("VOXYARD_SEED", "35"))
 
 
 class Mcp:
     def __init__(self, cmd):
-        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+        self.p = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, encoding="utf-8")
         self.n = 0
 
     def rpc(self, method, params=None, notify=False):

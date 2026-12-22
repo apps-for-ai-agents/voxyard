@@ -3,7 +3,7 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(cd "$here/.." && pwd)"
 cd "$root"
-RUSTUP_TOOLCHAIN="${RUSTUP_TOOLCHAIN:-1.100.0}" cargo build -j "${JOBS:-4}" -p voxyard-wasm --target wasm32-unknown-unknown --profile wasm
+cargo build -j "${JOBS:-4}" -p voxyard-wasm --target wasm32-unknown-unknown --profile wasm
 raw="$root/target/wasm32-unknown-unknown/wasm/voxyard_wasm.wasm"
 opt="${WASM_OPT:-wasm-opt}"
 if command -v "$opt" >/dev/null 2>&1 || [ -x "$opt" ]; then

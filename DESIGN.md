@@ -18,10 +18,11 @@ Source: <https://www.minecraft.net/en-us/usage-guidelines>, fetched on 22 Dec 20
 ### What we do about it
 
 - The product name is our own: the repository, crate, binary, MCP server name and file extension are all `voxyard` / `.vxy`.
-- "Minecraft" is used only in the description line, as a comparison that explains what the tool is for ("Minecraft for AI agents") and against what we measure ("a Java server at 20 ticks per second"). It is never in the name, logo, binary, package or domain.
-- The README carries the disclaimer: "voxyard is not an official Minecraft product. It is not approved by or associated with Mojang or Microsoft."
+- "Minecraft" is used only in the description line, as a comparison that explains what the tool is for ("Minecraft for AI agents") and against what we measure ("real time", which is 20 ticks per second on a Java server). It is never in the name, logo, binary, package or domain.
+- The README carries the disclaimer: "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft."
 - No Mojang assets: textures are procedural from our own palette, no sounds, no logo, no fonts (the render banner uses our own 5x7 bitmap font).
-- Risk we accept knowingly: the README line starts with "**Minecraft for AI agents.**" in bold. That line is a description, not the title (the title is "voxyard"), but it leads with the name, which is closer to the "dominant element" the guidelines warn about than "voxyard: a voxel world for AI agents, like Minecraft" would be. If Mojang objects, change the first line to lead with voxyard; nothing else depends on it. This is listed as a top risk in STATUS.md.
+- The title is "voxyard"; the line under it is a description that starts with the comparison ("Minecraft for AI agents."), in plain text, not as a name or logo. If Mojang asks for different wording, only that line changes.
+- The disclaimer is shown right under the title and again at the end of the README.
 
 ## Layout
 
@@ -44,7 +45,7 @@ The core has no dependencies at all, including its own JSON reader and writer (`
 
 ### Terrain (deterministic, integer only)
 
-- Everything is integer arithmetic: a SplitMix64-style hash of (seed, x, y, z, salt) gives lattice values in 0..65535, interpolated with a fixed-point smoothstep (Q10). No floating point in generation, so the same seed gives bit-identical worlds on every CPU. `tests/determinism.rs` pins hashes of four seeds; they match on macOS arm64 and Linux x86-64.
+- Everything is integer arithmetic: a SplitMix64-style hash of (seed, x, y, z, salt) gives lattice values in 0..65535, interpolated with a fixed-point smoothstep (Q10). No floating point in generation, so the same seed gives bit-identical worlds on every CPU. `tests/determinism.rs` pins hashes of four seeds; CI checks them on Linux, Windows and macOS.
 - Height: four octaves of 2D value noise for hills plus a low-frequency "continent" value that raises and roughens mountains. Sea level is y 48.
 - Surface: turf over three soil, sand near and under water, gravel and clay patches on lake beds, bare stone above y 82, snow above y 90, bedrock at the bottom.
 - Caves-lite: a block is carved when two independent 3D value-noise fields are both close to their midpoint, which gives tunnels where two noise isosurfaces cross. Carving stays at least 5 blocks below the surface and away from the sea floor, so there are no flooded caves to simulate.
@@ -63,7 +64,7 @@ Fixed point: 1 block = 1024 units. The avatar is a 0.6 x 1.8 x 0.6 box. Per tick
 - swimming-lite: in water gravity is weak and damped, and holding jump (or pushing against a bank) rises, so agents swim across lakes and climb out;
 - ladders: inside a ladder cell you climb while pushing or jumping and slide down slowly otherwise.
 
-Water does not flow and there is no fall damage; both are listed as not done in STATUS.md. Sand and gravel fall one block per tick when unsupported.
+Water does not flow and there is no fall damage. Sand and gravel fall one block per tick when unsupported.
 
 ## Agent API
 

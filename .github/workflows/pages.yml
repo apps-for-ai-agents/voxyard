@@ -1,0 +1,56 @@
+name: pages
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "web/**"
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain with the wasm target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: wasm-opt
+        run: echo "WASM_OPT=$(web/fetch-wasm-opt.sh "$RUNNER_TEMP")" >> "$GITHUB_ENV"
+      - name: Build the viewer with the demo replay inlined
+        run: |
+          web/build.sh
+          mkdir -p _site
+          cp web/dist/viewer.html _site/index.html
+          cp web/demo.vxy _site/demo.vxy
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v6.0.0
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5.0.1

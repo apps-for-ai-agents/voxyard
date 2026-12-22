@@ -1,0 +1,83 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  PYTHONUTF8: "1"
+
+jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build
+        run: cargo build --release --locked -p voxyard
+      - name: Tests (golden builds, pinned determinism hashes, physics, renderer, wasm replay, MCP over stdio)
+        run: cargo test --workspace --locked
+      - name: Demo agent over MCP ends green and saves a world byte-identical to web/demo.vxy
+        shell: bash
+        run: |
+          if [ "$RUNNER_OS" = "Windows" ]; then PY=python; else PY=python3; fi
+          "$PY" demo/verify.py
+      - name: Benchmark gives the pinned state hashes
+        shell: bash
+        run: |
+          out=$(target/release/voxyard bench --json)
+          echo "$out"
+          echo "$out" | grep -q '"state_hash_1": "748f89c025766b67"'
+          echo "$out" | grep -q '"state_hash_n": "0f519b9cd117cdc9"'
+
+  macos:
+    if: ${{ !github.event.repository.private }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: Build
+        run: cargo build --release --locked -p voxyard
+      - name: Tests
+        run: cargo test --workspace --locked
+      - name: Demo agent over MCP ends green and saves a world byte-identical to web/demo.vxy
+        run: python3 demo/verify.py
+      - name: Benchmark gives the pinned state hashes
+        run: |
+          out=$(target/release/voxyard bench --json)
+          echo "$out"
+          echo "$out" | grep -q '"state_hash_1": "748f89c025766b67"'
+          echo "$out" | grep -q '"state_hash_n": "0f519b9cd117cdc9"'
+
+  viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain with the wasm target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: wasm-opt
+        run: echo "WASM_OPT=$(web/fetch-wasm-opt.sh "$RUNNER_TEMP")" >> "$GITHUB_ENV"
+      - name: Build the browser viewer
+        run: web/build.sh

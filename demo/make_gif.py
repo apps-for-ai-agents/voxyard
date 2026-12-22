@@ -11,7 +11,7 @@ import threading
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-BIN = os.environ.get("VOXYARD", os.path.join(ROOT, "target", "release", "voxyard"))
+BIN = os.environ.get("VOXYARD", os.path.join(ROOT, "target", "release", "voxyard" + (".exe" if os.name == "nt" else "")))
 OUT = os.path.join(HERE, "out")
 FRAMES = os.path.join(OUT, "frames")
 W, H = 640, 480

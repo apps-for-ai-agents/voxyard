@@ -1,0 +1,139 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            os: ubuntu-latest
+            target: x86_64-unknown-linux-musl
+            ext: tar.gz
+            smoke: true
+          - name: windows-x86_64
+            os: windows-latest
+            target: x86_64-pc-windows-msvc
+            ext: zip
+            smoke: true
+          - name: macos-arm64
+            os: macos-latest
+            target: aarch64-apple-darwin
+            ext: tar.gz
+            smoke: true
+          - name: macos-x86_64
+            os: macos-latest
+            target: x86_64-apple-darwin
+            ext: tar.gz
+            smoke: false
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain
+        shell: bash
+        run: |
+          rustup toolchain install stable --profile minimal --target ${{ matrix.target }} --no-self-update
+          rustup default stable
+      - name: musl tools
+        if: ${{ contains(matrix.target, 'musl') }}
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          key: ${{ matrix.target }}
+      - name: Build
+        run: cargo build --release --locked -p voxyard --target ${{ matrix.target }}
+      - name: Smoke test the binary
+        if: ${{ matrix.smoke }}
+        shell: bash
+        run: |
+          bin=target/${{ matrix.target }}/release/voxyard
+          "$bin" version
+          out=$("$bin" bench --json)
+          echo "$out"
+          echo "$out" | grep -q '"state_hash_1": "748f89c025766b67"'
+      - name: Package
+        shell: bash
+        run: |
+          dir=voxyard-${{ matrix.name }}
+          mkdir -p "$dir"
+          if [ "$RUNNER_OS" = "Windows" ]; then exe=voxyard.exe; else exe=voxyard; fi
+          cp "target/${{ matrix.target }}/release/$exe" README.md LICENSE "$dir/"
+          if [ "${{ matrix.ext }}" = "zip" ]; then
+            7z a -tzip "$dir.zip" "$dir" > /dev/null
+          else
+            tar czf "$dir.tar.gz" "$dir"
+          fi
+          ls -l "$dir.${{ matrix.ext }}"
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: voxyard-${{ matrix.name }}
+          path: voxyard-${{ matrix.name }}.${{ matrix.ext }}
+          if-no-files-found: error
+
+  viewer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - name: Rust toolchain with the wasm target
+        run: |
+          rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown --no-self-update
+          rustup default stable
+      - uses: Swatinem/rust-cache@v2.9.3
+      - name: wasm-opt
+        run: echo "WASM_OPT=$(web/fetch-wasm-opt.sh "$RUNNER_TEMP")" >> "$GITHUB_ENV"
+      - name: Build the browser viewer
+        run: |
+          web/build.sh
+          cp web/dist/viewer.html voxyard-viewer.html
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: voxyard-viewer
+          path: voxyard-viewer.html
+          if-no-files-found: error
+
+  release:
+    needs: [build, viewer]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums and notes
+        run: |
+          cd dist
+          sha256sum * > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          cd ..
+          version="${GITHUB_REF_NAME#v}"
+          awk -v v="$version" '
+            /^## / { if (found) exit; if (index($0, "## " v) == 1) { found = 1; next } }
+            found { print }
+          ' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then echo "Release $GITHUB_REF_NAME." > notes.md; fi
+          {
+            echo
+            echo "### SHA-256"
+            echo
+            echo '```'
+            cat dist/SHA256SUMS.txt
+            echo '```'
+          } >> notes.md
+          cat notes.md
+      - uses: softprops/action-gh-release@v3.1.0
+        with:
+          name: voxyard ${{ github.ref_name }}
+          body_path: notes.md
+          files: dist/*
