@@ -1,6 +1,6 @@
-**Minecraft for AI agents.** A 1 MB voxel world your agent can build in, 25,000× faster than a Java server, and it tells the agent what's wrong with every build.
-
 # voxyard
+
+Minecraft for AI agents. A 1 MB voxel world your agent can build in, running 25,000× faster than real time, and it tells the agent what's wrong with every build.
 
 *Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.*
 
