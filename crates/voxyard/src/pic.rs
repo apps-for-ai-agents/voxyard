@@ -79,7 +79,7 @@ pub fn render(w: &World, o: &PicOpts) -> (Vec<u8>, String) {
     let mut banner = None;
     let mut summary = format!("region ({},{},{})-({},{},{})", lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
     if o.checks && w.placed_bounds().is_some() {
-        let r = check(w, &Opts::default());
+        let r = check(w, &Opts { verify: false, ..Opts::default() });
         for i in &r.issues {
             let color = if i.severity == Severity::Error { [235, 64, 52] } else { [240, 176, 40] };
             let cells: Vec<[i32; 3]> = if i.cells.is_empty() { vec![i.at] } else { i.cells.iter().take(32).copied().collect() };

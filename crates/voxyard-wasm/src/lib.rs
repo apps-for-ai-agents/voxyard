@@ -851,7 +851,7 @@ pub extern "C" fn vx_check() -> u32 {
         if v.world.placed_bounds().is_none() {
             return String::new();
         }
-        report_json(&check::check(&v.world, &check::Opts::default()))
+        report_json(&check::check(&v.world, &check::Opts { verify: false, ..check::Opts::default() }))
     });
     put_text(&s)
 }

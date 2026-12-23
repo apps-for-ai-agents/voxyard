@@ -1908,6 +1908,7 @@ fn local(r: &Report, o: &Opts, is: &Issue, ops: &[Op]) -> Opts {
 
 pub fn check(w: &World, o: &Opts) -> Report {
     let mut r = analyze(w, o);
+    let mut seen: Vec<(Option<([i32; 3], [i32; 3])>, FxMap<(Severity, &'static str), usize>, usize)> = Vec::new();
     for i in 0..r.issues.len() {
         let cands = std::mem::take(&mut r.issues[i].cands);
         if cands.is_empty() {
@@ -1919,9 +1920,15 @@ pub fn check(w: &World, o: &Opts) -> Report {
             let mut fallback = None;
             for (ci, c) in cands.iter().enumerate() {
                 let lo = local(&r, o, &r.issues[i], c);
-                let before = analyze(w, &lo);
-                let base = tally(&before);
-                let base_warn = before.warnings();
+                let (base, base_warn) = match seen.iter().find(|x| x.0 == lo.region) {
+                    Some(x) => (x.1.clone(), x.2),
+                    None => {
+                        let before = analyze(w, &lo);
+                        let t = (tally(&before), before.warnings());
+                        seen.push((lo.region, t.0.clone(), t.1));
+                        t
+                    }
+                };
                 let Some(r2) = trial(w, &lo, c) else { continue };
                 let t2 = tally(&r2);
                 let fine = t2.iter().all(|(k, n)| {
