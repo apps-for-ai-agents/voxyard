@@ -1803,6 +1803,8 @@ fn analyze(w: &World, o: &Opts) -> Report {
         diff_issues(w, &d, &mut issues);
         diff = Some(d);
     }
+    let mut once: FxSet<(&'static str, [i32; 3], Vec<[i32; 3]>)> = FxSet::default();
+    issues.retain(|i| once.insert((i.kind, i.at, i.cells.clone())));
     issues.sort_by_key(|i| (i.severity, i.structure, i.kind));
     Report { lo, hi, structures: infos, issues, diff, survival: w.mode == Mode::Survival }
 }

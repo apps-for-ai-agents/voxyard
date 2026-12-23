@@ -95,3 +95,10 @@ fn harbor_over_deep_water_checks_without_panic() {
 fn town_with_market_and_castle_passes() {
     assert_errors("g1-town-opus", &[]);
 }
+
+#[test]
+fn town_midway_reports_its_dark_room_once() {
+    let w = load("g1-town-midway");
+    let r = check(&w, &Opts::default());
+    assert_eq!(errors(&r), vec!["room_dark"], "{}", r.text());
+}
