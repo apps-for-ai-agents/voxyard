@@ -181,7 +181,7 @@ pub fn draw_marker(t: &mut Target, cam: &Cam, mk: &Marker) {
                     return;
                 }
                 let key = l0 * a[2] + l1 * b[2] + l2 * c[2];
-                let al = if visible(key, tz[py * tw + px]) { 0.30 } else { 0.13 };
+                let al = if visible(key, tz[py * tw + px]) { 0.30 } else { 0.2 };
                 let mi = (py - by0) * bw + (px - bx0);
                 fill[mi] = fill[mi].max(al);
             });
@@ -223,7 +223,7 @@ pub fn draw_marker(t: &mut Target, cam: &Cam, mk: &Marker) {
                         continue;
                     }
                     let vis = visible(key, t.z[py as usize * t.w + px as usize]);
-                    let base = if vis && adj_front { 1.0 } else if vis { 0.55 } else { 0.42 };
+                    let base = if vis && adj_front { 1.0 } else if vis { 0.55 } else { 0.5 };
                     let mi = (py as usize - by0) * bw + (px as usize - bx0);
                     line[mi] = line[mi].max(base * cov);
                 }
@@ -252,11 +252,11 @@ pub fn draw_marker(t: &mut Target, cam: &Cam, mk: &Marker) {
 }
 
 pub fn draw_label(img: &mut [u8], w: usize, h: usize, cx: f32, cy: f32, text: &str, color: [u8; 3]) {
-    let scale = 2;
+    let scale = (w as i32 / 480).clamp(2, 5);
     let tw = font::text_width(text, scale);
     let th = font::GH * scale;
-    let padx = 7;
-    let pady = 5;
+    let padx = 7 * scale / 2;
+    let pady = 5 * scale / 2;
     let bw = tw + padx * 2;
     let bh = th + pady * 2;
     let mut x0 = cx.round() as i32 - bw / 2;

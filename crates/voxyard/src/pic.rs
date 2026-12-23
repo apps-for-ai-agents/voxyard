@@ -80,11 +80,17 @@ pub fn render(w: &World, o: &PicOpts) -> (Vec<u8>, String) {
     let mut summary = format!("region ({},{},{})-({},{},{})", lo[0], lo[1], lo[2], hi[0], hi[1], hi[2]);
     if o.checks && w.placed_bounds().is_some() {
         let r = check(w, &Opts { verify: false, ..Opts::default() });
-        for i in &r.issues {
+        let fail = !r.ok();
+        let mut pins = 0;
+        for i in r.issues.iter().filter(|i| !fail || i.severity == Severity::Error) {
             let color = if i.severity == Severity::Error { [235, 64, 52] } else { [240, 176, 40] };
             let cells: Vec<[i32; 3]> = if i.cells.is_empty() { vec![i.at] } else { i.cells.iter().take(32).copied().collect() };
+            let mut pin = i.severity == Severity::Error && pins < 6;
+            pins += pin as usize;
             for c in cells {
-                markers.push(Marker { pos: c, color, label: None });
+                let label = if pin { Some(i.kind.replace('_', " ").to_uppercase()) } else { None };
+                pin = false;
+                markers.push(Marker { pos: c, color, label });
             }
         }
         if r.ok() {
