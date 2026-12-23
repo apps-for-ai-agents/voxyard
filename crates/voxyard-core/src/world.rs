@@ -24,6 +24,7 @@ pub type FxSet<K> = HashSet<K, BuildHasherDefault<Fx>>;
 
 const CVOL: usize = (CS * CS * HEIGHT) as usize;
 
+#[derive(Clone)]
 pub struct Chunk {
     pub blocks: Box<[u8]>,
     pub placed: Box<[u64]>,
@@ -80,6 +81,7 @@ pub struct Step {
     pub changes: Vec<Change>,
 }
 
+#[derive(Clone)]
 pub struct World {
     pub seed: u64,
     pub flat: Option<i32>,

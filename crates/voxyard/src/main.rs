@@ -24,7 +24,7 @@ usage:
   voxyard act <world.vxy> [--agent NAME] <action> [<action>...] [--json]
   voxyard survey <world.vxy> [--agent NAME] [--center X Z] [--size N] [--cell N] [--site WxD] [--json]
   voxyard agents <world.vxy>                                        list agents, where they stand and what they did last
-  voxyard check <world.vxy> [--region x1 y1 z1 x2 y2 z2] [--blueprint bp.json --at x y z [--rotate R]] [--max-span N] [--json]
+  voxyard check <world.vxy> [--region x1 y1 z1 x2 y2 z2] [--blueprint bp.json --at x y z [--rotate R]] [--max-span N] [--fix] [--json]
   voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N] [--caption TEXT]
   voxyard export <world.vxy> <x1 y1 z1 x2 y2 z2> [--name NAME]    print placed blocks as a blueprint
   voxyard steps <world.vxy>                                         list recorded build steps
@@ -265,10 +265,18 @@ fn run(cmd: &str, a: &Args) -> Result<ExitCode, String> {
             }
         }
         "check" => {
-            let w = read_world(path()?)?;
+            let mut w = read_world(path()?)?;
             let at = a.nums("--at")?.map(|v| [v[0], v[1], v[2]]);
             let o = check_opts(a.region()?, a.val("--blueprint"), at, a.int("--rotate", 0)? as i32, a.int("--max-span", 8)? as i32)?;
-            let r = check(&w, &o);
+            let mut r = check(&w, &o);
+            if a.has("--fix") {
+                let (log, _) = voxyard_core::check::apply_fixes(&mut w, &r, 0, &mut load_blueprint);
+                write_world(path()?, &w)?;
+                if !json {
+                    print!("{}\n{}\n", r.text(), log);
+                }
+                r = check(&w, &o);
+            }
             if json {
                 println!("{}", r.json().pretty());
             } else {

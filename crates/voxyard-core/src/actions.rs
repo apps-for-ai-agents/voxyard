@@ -464,10 +464,12 @@ fn do_mine(w: &mut World, ai: usize, p: [i32; 3]) -> Outcome {
     if has(b, UNBREAKABLE) {
         return fail(format!("{} at ({},{},{}) cannot be mined", name(b), p[0], p[1], p[2]));
     }
-    if let Err(e) = in_reach(w, ai, p) {
-        return fail(e);
-    }
     let survival = w.mode == Mode::Survival;
+    if survival {
+        if let Err(e) = in_reach(w, ai, p) {
+            return fail(e);
+        }
+    }
     let kind = craft::tool_kind(b);
     let tier = craft::tool_tier(&w.agents[ai].inv, kind);
     if survival {
@@ -543,6 +545,26 @@ fn has_neighbor(w: &World, p: [i32; 3]) -> bool {
     })
 }
 
+fn push_out(w: &mut World, cells: &[[i32; 3]]) -> String {
+    let mut notes = Vec::new();
+    for i in 0..w.agents.len() {
+        let (mn, mx) = w.agents[i].aabb();
+        if !cells.iter().any(|c| box_hits_block(mn, mx, *c) && solid(w.getp(*c))) {
+            continue;
+        }
+        let b = w.agents[i].block();
+        match (1..=8).find_map(|r| nav::nearest_standable(w, b[0], b[1], b[2], r)) {
+            Some(s) => {
+                w.agents[i].teleport(s);
+                w.agents[i].on_ground = solid(w.get(s[0], s[1] - 1, s[2]));
+                notes.push(format!("moved agent {} out of the way to ({},{},{})", w.agents[i].name, s[0], s[1], s[2]));
+            }
+            None => notes.push(format!("agent {} is now inside a block and found no free spot within 8 blocks", w.agents[i].name)),
+        }
+    }
+    notes.join("; ")
+}
+
 fn do_place(w: &mut World, ai: usize, b: Block, p: [i32; 3]) -> Outcome {
     if b == AIR {
         return fail("place air: use mine".into());
@@ -550,22 +572,26 @@ fn do_place(w: &mut World, ai: usize, b: Block, p: [i32; 3]) -> Outcome {
     if !(0..HEIGHT).contains(&p[1]) {
         return fail(format!("y must be 0..{}", HEIGHT - 1));
     }
+    let creative = w.mode == Mode::Creative;
+    let free = |c: Block| replaceable(c) || creative && !has(c, UNBREAKABLE);
     let cur = w.getp(p);
-    if !replaceable(cur) {
-        return fail(format!("({},{},{}) is occupied by {}; mine it first", p[0], p[1], p[2], name(cur)));
+    if !free(cur) {
+        return fail(format!("({},{},{}) is occupied by {}; {}", p[0], p[1], p[2], name(cur), if creative { "it cannot be replaced" } else { "mine it first" }));
     }
-    if let Err(e) = in_reach(w, ai, p) {
-        return fail(e);
+    if !creative {
+        if let Err(e) = in_reach(w, ai, p) {
+            return fail(e);
+        }
     }
     let mut cells = vec![p];
     if b == DOOR {
         let up = [p[0], p[1] + 1, p[2]];
-        if !replaceable(w.getp(up)) {
+        if !free(w.getp(up)) {
             return fail(format!("a door needs 2 free cells; ({},{},{}) is {}", up[0], up[1], up[2], name(w.getp(up))));
         }
         cells.push(up);
     }
-    if solid(b) {
+    if solid(b) && !creative {
         if let Some(n) = agent_overlaps(w, p) {
             return fail(format!("agent {} is standing in ({},{},{})", n, p[0], p[1], p[2]));
         }
@@ -585,11 +611,35 @@ fn do_place(w: &mut World, ai: usize, b: Block, p: [i32; 3]) -> Outcome {
             return fail(format!("no {} in inventory", name(b)));
         }
     }
+    let mut replaced = None;
     for c in &cells {
+        let old = w.getp(*c);
+        if old == DOOR {
+            for dy in [-1, 1] {
+                let q = [c[0], c[1] + dy, c[2]];
+                if w.getp(q) == DOOR && !cells.contains(&q) {
+                    w.setp(q, AIR, false);
+                }
+            }
+        }
+        if !replaceable(old) && old != b && replaced.is_none() {
+            replaced = Some(old);
+        }
         w.setp(*c, b, true);
     }
     settle(w);
-    ok(format!("placed {} at ({},{},{})", name(b), p[0], p[1], p[2]))
+    let mut msg = format!("placed {} at ({},{},{})", name(b), p[0], p[1], p[2]);
+    if let Some(old) = replaced {
+        msg.push_str(&format!(", replacing {}", name(old)));
+    }
+    if creative && solid(b) {
+        let note = push_out(w, &cells);
+        if !note.is_empty() {
+            msg.push_str("; ");
+            msg.push_str(&note);
+        }
+    }
+    ok(msg)
 }
 
 fn bench_near(w: &World, ai: usize) -> bool {
@@ -638,9 +688,10 @@ fn short_list(v: &[[i32; 3]], n: usize) -> String {
     s.join(", ")
 }
 
-fn put_cells(w: &mut World, ai: usize, cells: &[([i32; 3], Block)], skipped: &mut Vec<[i32; 3]>, short: &mut Vec<Block>) -> usize {
+fn put_cells(w: &mut World, ai: usize, cells: &[([i32; 3], Block)], skipped: &mut Vec<[i32; 3]>, short: &mut Vec<Block>, moved: &mut Vec<String>) -> usize {
     let survival = w.mode == Mode::Survival;
     let mut n = 0;
+    let mut hit = Vec::new();
     for &(p, b) in cells {
         if !(0..HEIGHT).contains(&p[1]) {
             skipped.push(p);
@@ -650,8 +701,11 @@ fn put_cells(w: &mut World, ai: usize, cells: &[([i32; 3], Block)], skipped: &mu
             continue;
         }
         if solid(b) && agent_overlaps(w, p).is_some() {
-            skipped.push(p);
-            continue;
+            if survival {
+                skipped.push(p);
+                continue;
+            }
+            hit.push(p);
         }
         if survival && b != AIR {
             let lower_door = b == DOOR && w.get(p[0], p[1] - 1, p[2]) == DOOR;
@@ -665,6 +719,12 @@ fn put_cells(w: &mut World, ai: usize, cells: &[([i32; 3], Block)], skipped: &mu
         }
         if w.setp(p, b, b != AIR) {
             n += 1;
+        }
+    }
+    if !hit.is_empty() {
+        let note = push_out(w, &hit);
+        if !note.is_empty() {
+            moved.push(note);
         }
     }
     n
@@ -702,9 +762,13 @@ fn do_fill(w: &mut World, ai: usize, lo: [i32; 3], hi: [i32; 3], b: Block, mode:
     }
     let mut skipped = Vec::new();
     let mut short = Vec::new();
-    let n = put_cells(w, ai, &cells, &mut skipped, &mut short);
+    let mut moved = Vec::new();
+    let n = put_cells(w, ai, &cells, &mut skipped, &mut short, &mut moved);
     settle(w);
     let mut o = ok(format!("filled {} cells with {} from ({},{},{}) to ({},{},{})", n, name(b), a[0], a[1], a[2], c[0], c[1], c[2]));
+    for m in &moved {
+        o.msg.push_str(&format!("; {}", m));
+    }
     if !skipped.is_empty() {
         o.ok = short.is_empty();
         o.msg.push_str(&format!("; skipped {} cells{}: {}", skipped.len(), if short.is_empty() { String::new() } else { format!(" (ran out of {})", short.iter().map(|b| name(*b)).collect::<Vec<_>>().join(", ")) }, short_list(&skipped, 8)));
@@ -717,6 +781,7 @@ fn do_build(w: &mut World, ai: usize, bp: &Blueprint, at: [i32; 3], rot: i32, la
     w.ensure_area(at[0] - 1, at[2] - 1, at[0] + fp[0], at[2] + fp[2]);
     let mut skipped = Vec::new();
     let mut short = Vec::new();
+    let mut moved = Vec::new();
     let mut total = 0;
     let layers = bp.size[1];
     for y in 0..layers {
@@ -732,11 +797,14 @@ fn do_build(w: &mut World, ai: usize, bp: &Blueprint, at: [i32; 3], rot: i32, la
                 }
             }
         }
-        total += put_cells(w, ai, &cells, &mut skipped, &mut short);
+        total += put_cells(w, ai, &cells, &mut skipped, &mut short, &mut moved);
     }
     settle(w);
     let hi = [at[0] + fp[0] - 1, at[1] + fp[1] - 1, at[2] + fp[2] - 1];
     let mut o = ok(format!("built '{}' {}x{}x{} at ({},{},{})-({},{},{}): {} blocks changed", bp.name, fp[0], fp[1], fp[2], at[0], at[1], at[2], hi[0], hi[1], hi[2], total));
+    if let Some(m) = moved.last() {
+        o.msg.push_str(&format!("; {}", m));
+    }
     if !skipped.is_empty() {
         o.ok = short.is_empty();
         o.msg.push_str(&format!("; skipped {} cells{}: {}", skipped.len(), if short.is_empty() { String::new() } else { format!(" (ran out of {})", short.iter().map(|b| name(*b)).collect::<Vec<_>>().join(", ")) }, short_list(&skipped, 8)));
