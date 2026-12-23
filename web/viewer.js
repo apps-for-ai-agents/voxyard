@@ -121,7 +121,7 @@
     zen: lin(0x2c6cc4, 1.05),
     hor: lin(0xc3dbee, 1.1),
     gnd: lin(0xa7bac6, 0.95),
-    sun: mul3([1.0, 0.9, 0.76], 3.3),
+    sun: mul3([1.0, 0.9, 0.76], 2.9),
     ambUp: lin(0x9cbcf0, 0.85),
     ambDn: lin(0x9a8a70, 0.5),
     torch: mul3([1.0, 0.58, 0.24], 2.6),
@@ -333,6 +333,7 @@ void main() {
   vec3 amb = mix(uAmbDn, uAmbUp, N.y * 0.5 + 0.5) * (0.035 + 0.965 * sk * sk) * aoc;
   vec3 tl = uTorch * bl * bl * bl * (0.45 + 0.55 * aoc);
   vec3 col = alb * (direct + amb + tl);
+  col *= N.y > 0.5 ? 1.0 : (N.y < -0.5 ? 0.6 : (abs(N.x) > 0.5 ? 0.72 : 0.85));
   if (leaf > 0.5) col += alb * uSunCol * 0.2 * max(-ndl, 0.0) * smoothstep(0.4, 0.9, sk);
   if (emit > 0.5) col += alb * 3.2 * smoothstep(0.3, 0.7, dot(srgb, vec3(0.3, 0.55, 0.15)));
   float alpha = 1.0;
@@ -1053,7 +1054,7 @@ void main() {
     gl.uniform2f(u.uRes, canvas.width, canvas.height);
     const k = camDist();
     const reach = landR > 0 ? landR : cam.radius * 2.5;
-    gl.uniform4f(u.uFog, k + cam.radius * 0.35, 2.3 / Math.max(20, reach), landR > 0 ? landR : 1e6, 0);
+    gl.uniform4f(u.uFog, k + cam.radius * 0.35, 1.0 / Math.max(20, reach), landR > 0 ? landR : 1e6, 0);
     gl.uniform2f(u.uCtr, (lbox[0] + lbox[3] + 1) / 2, (lbox[2] + lbox[5] + 1) / 2);
     gl.uniform1i(u.uTex, 0);
     gl.uniform1i(u.uShadow, 1);

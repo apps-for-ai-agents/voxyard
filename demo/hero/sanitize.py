@@ -109,13 +109,14 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--bin", required=True)
     ap.add_argument("--seed", type=int)
+    ap.add_argument("--sub", action="append", default=[])
     args = ap.parse_args()
     raw = os.path.abspath(args.raw)
     os.makedirs(args.out, exist_ok=True)
     home = os.path.expanduser("~")
     mcp = json.load(open(os.path.join(raw, "mcp.json"), encoding="utf-8"))
     server = mcp["mcpServers"]["voxyard"]["command"]
-    subs = [(raw, DEMO_DIR), (server, "voxyard"), (home, "/home/user")]
+    subs = [tuple(x.split("=", 1)) for x in args.sub] + [(raw, DEMO_DIR), (server, "voxyard"), (home, "/home/user")]
     msgs = clean_lines(os.path.join(raw, "transcript.jsonl"), subs)
     with open(os.path.join(args.out, "transcript.jsonl"), "w", encoding="utf-8") as f:
         for m in msgs:
