@@ -1906,56 +1906,106 @@ fn local(r: &Report, o: &Opts, is: &Issue, ops: &[Op]) -> Opts {
     Opts { region: Some((lo, hi)), blueprint: None, verify: false, ..o.clone() }
 }
 
-pub fn check(w: &World, o: &Opts) -> Report {
-    let mut r = analyze(w, o);
-    let mut seen: Vec<(Option<([i32; 3], [i32; 3])>, FxMap<(Severity, &'static str), usize>, usize)> = Vec::new();
-    for i in 0..r.issues.len() {
-        let cands = std::mem::take(&mut r.issues[i].cands);
-        if cands.is_empty() {
+type Tally = FxMap<(Severity, &'static str), usize>;
+
+fn par_map<T: Sync, R: Send>(par: bool, items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
+    #[cfg(target_arch = "wasm32")]
+    let _ = par;
+    #[cfg(not(target_arch = "wasm32"))]
+    if par {
+        let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1).min(items.len()).min(16);
+        if n > 1 {
+            let next = std::sync::atomic::AtomicUsize::new(0);
+            let out: Vec<std::sync::Mutex<Option<R>>> = items.iter().map(|_| std::sync::Mutex::new(None)).collect();
+            std::thread::scope(|sc| {
+                for _ in 0..n {
+                    sc.spawn(|| loop {
+                        let i = next.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+                        if i >= items.len() {
+                            break;
+                        }
+                        let v = f(&items[i]);
+                        *out[i].lock().unwrap() = Some(v);
+                    });
+                }
+            });
+            return out.into_iter().map(|m| m.into_inner().unwrap().unwrap()).collect();
+        }
+    }
+    items.iter().map(f).collect()
+}
+
+fn region_key(lo: &Opts) -> (Option<([i32; 3], [i32; 3])>, bool) {
+    (lo.region, lo.blueprint.is_some())
+}
+
+fn pick_fix(w: &World, r: &Report, o: &Opts, i: usize, cands: &[Vec<Op>], before: &[((Option<([i32; 3], [i32; 3])>, bool), Tally, usize)]) -> Option<usize> {
+    let me = (r.issues[i].severity, r.issues[i].kind);
+    let mut fallback = None;
+    for (ci, c) in cands.iter().enumerate() {
+        let lo = local(r, o, &r.issues[i], c);
+        let key = region_key(&lo);
+        let (base, base_warn) = before.iter().find(|x| x.0 == key).map(|x| (&x.1, x.2)).unwrap();
+        let Some(r2) = trial(w, &lo, c) else { continue };
+        let t2 = tally(&r2);
+        let fine = t2.iter().all(|(k, n)| {
+            let before = *base.get(k).unwrap_or(&0);
+            if *k == me {
+                *n < before
+            } else {
+                k.0 == Severity::Warning || *n <= before
+            }
+        }) && (t2.get(&me).copied().unwrap_or(0) < *base.get(&me).unwrap_or(&0));
+        if !fine {
             continue;
         }
-        let mut pick = None;
-        if o.verify {
-            let me = (r.issues[i].severity, r.issues[i].kind);
-            let mut fallback = None;
-            for (ci, c) in cands.iter().enumerate() {
+        if r2.warnings() <= base_warn {
+            return Some(ci);
+        }
+        if fallback.is_none() {
+            fallback = Some(ci);
+        }
+    }
+    fallback
+}
+
+pub fn check(w: &World, o: &Opts) -> Report {
+    let mut r = analyze(w, o);
+    let cands: Vec<Vec<Vec<Op>>> = r.issues.iter_mut().map(|i| std::mem::take(&mut i.cands)).collect();
+    let picks: Vec<Option<usize>> = if o.verify {
+        let par = r.structures.iter().map(|s| s.blocks).sum::<usize>() >= 2000;
+        let mut regions: Vec<Opts> = Vec::new();
+        for (i, cs) in cands.iter().enumerate() {
+            for c in cs {
                 let lo = local(&r, o, &r.issues[i], c);
-                let (base, base_warn) = match seen.iter().find(|x| x.0 == lo.region) {
-                    Some(x) => (x.1.clone(), x.2),
-                    None => {
-                        let before = analyze(w, &lo);
-                        let t = (tally(&before), before.warnings());
-                        seen.push((lo.region, t.0.clone(), t.1));
-                        t
-                    }
-                };
-                let Some(r2) = trial(w, &lo, c) else { continue };
-                let t2 = tally(&r2);
-                let fine = t2.iter().all(|(k, n)| {
-                    let before = *base.get(k).unwrap_or(&0);
-                    if *k == me {
-                        *n < before
-                    } else {
-                        k.0 == Severity::Warning || *n <= before
-                    }
-                }) && (t2.get(&me).copied().unwrap_or(0) < *base.get(&me).unwrap_or(&0));
-                if !fine {
-                    continue;
-                }
-                if r2.warnings() <= base_warn {
-                    pick = Some(ci);
-                    break;
-                }
-                if fallback.is_none() {
-                    fallback = Some(ci);
+                if !regions.iter().any(|x| region_key(x) == region_key(&lo)) {
+                    regions.push(lo);
                 }
             }
-            pick = pick.or(fallback);
         }
+        let before: Vec<((Option<([i32; 3], [i32; 3])>, bool), Tally, usize)> = par_map(par, &regions, |lo| {
+            let b = analyze(w, lo);
+            (region_key(lo), tally(&b), b.warnings())
+        });
+        let idx: Vec<usize> = (0..cands.len()).filter(|&i| !cands[i].is_empty()).collect();
+        let got = par_map(par, &idx, |&i| pick_fix(w, &r, o, i, &cands[i], &before));
+        let mut picks = vec![None; cands.len()];
+        for (k, &i) in idx.iter().enumerate() {
+            picks[i] = got[k];
+        }
+        picks
+    } else {
+        vec![None; cands.len()]
+    };
+    for (i, cs) in cands.into_iter().enumerate() {
+        if cs.is_empty() {
+            continue;
+        }
+        let pick = picks[i];
         let ci = pick.unwrap_or(0);
         let is = &mut r.issues[i];
         is.verified = pick.is_some();
-        is.ops = cands[ci].clone();
+        is.ops = cs[ci].clone();
         is.fix = ops_text(&is.ops);
         if r.survival {
             is.needs = needs(w, &is.ops);

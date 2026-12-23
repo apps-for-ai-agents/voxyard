@@ -120,7 +120,7 @@ Each structure gets a kind (`tower` when its walls are at most 16 wide and at le
 - **Floats.** A structure must touch a natural solid block (terrain or a tree) on some face, or it `floats`: the report gives the lowest block, the gap and a pillar. Resting only on water is called out.
 - **Blueprint diff.** With `--blueprint bp.json --at x y z [--rotate r]`: missing, wrong and extra cells against the blueprint, with place and mine fixes.
 
-**Fixes are tried before they are printed.** A check may produce several fix candidates per issue. Each candidate runs on a copy of the world (creative mode, so no reach, body-collision or inventory rules), the area around the issue is checked again, and the first candidate that removes the issue without adding any error is printed; one that also adds no warnings is preferred. The analysis before a fix is cached per local region, so a town with 16 grouped warnings checks in about 4 s instead of 9 (one core of a shared AMD EPYC 7B13). The renderer's markers and the browser viewer skip the trial and show the first candidate, since they draw issues and do not run fixes. When no candidate fits, the issue gets `no fix:` with what to do by hand instead of a fix that would not work. In creative mode `place` overwrites any block but bedrock and has no reach limit, so a printed fix runs from wherever the agent stands. In survival the fix also lists the items it needs. `check --fix` (MCP `apply_fixes`) runs every printed fix in order and then checks again.
+**Fixes are tried before they are printed.** A check may produce several fix candidates per issue. Each candidate runs on a copy of the world (creative mode, so no reach, body-collision or inventory rules), the area around the issue is checked again, and the first candidate that removes the issue without adding any error is printed; one that also adds no warnings is preferred. The analysis before a fix is computed once per local region, and for builds over 2,000 blocks the trials run on up to 16 threads (the browser build stays single-threaded), so the gallery town (about 15,000 blocks, 16 grouped warnings) checks in 0.9 s instead of 8.6 s on a shared AMD EPYC 7B13 machine, with byte-identical output. The renderer's markers and the browser viewer skip the trial and show the first candidate, since they draw issues and do not run fixes. When no candidate fits, the issue gets `no fix:` with what to do by hand instead of a fix that would not work. In creative mode `place` overwrites any block but bedrock and has no reach limit, so a printed fix runs from wherever the agent stands. In survival the fix also lists the items it needs. `check --fix` (MCP `apply_fixes`) runs every printed fix in order and then checks again.
 
 **Regression tests on real builds.** `crates/voxyard-core/tests/sessions.rs` loads twelve worlds that Claude built in real sessions (castles, villages, lighthouses, towns, harbors; `tests/worlds/*.txt`, one line per run of placed blocks) and pins their errors: most must pass, a ring courtyard under a keep's machicolation must give only its real `top_unreachable`, and a harbor over deep water must not panic. `tests/golden.rs` builds small cases on a flat world and requires every printed fix to make the next check pass.
 
@@ -151,7 +151,7 @@ Setup:
 
 - server: Minecraft Java Edition server 26.1 from Mojang's download, run by OpenJDK 25.0.5 with a 4 GB heap, flat world, creative, view distance 6, no network compression, command feedback, command logging and mob spawning off;
 - client: Mineflayer 4.39.1 with mineflayer-pathfinder 2.4.5 on Node 22.24.0, on the same machine over loopback;
-- voxyard 0.1.0, release build, 1,002,192 bytes;
+- voxyard 0.1.0 as of this commit, release build for x86_64 Linux (glibc, 1,459,040 bytes; the static musl binary shipped in releases is 1,557,320 bytes);
 - machine: a shared AMD EPYC 7B13 Linux machine (128 logical CPUs, load average 5 to 12 during the runs);
 - every figure is the median of 5 runs with the range in brackets, after one discarded warm-up run. A Minecraft time runs from the first action the bot sends until the last block is confirmed back to it.
 
@@ -172,13 +172,13 @@ Raw records go to `bench/minecraft/out/` as `runs.jsonl` and `summary.json`.
 | Minecraft, `bot.placeBlock`, one block at a time | 132.1 s (131.9 to 138.0) | 131.7 s (131.7 to 131.8) |
 | Minecraft, one `/setblock` per block | 44.6 ms (37.4 to 57.5) | 6.6 ms (5.9 to 10.8) |
 | Minecraft, `/fill` by rows | 46.6 ms (10.2 to 52.7) | 4.9 ms (4.3 to 7.4) |
-| voxyard CLI, one `build` action | 3.3 ms (3.0 to 3.5) | |
-| voxyard CLI, 212 `place` actions in one script | 4.0 ms (3.7 to 5.0) | |
-| voxyard CLI, 212 `place` actions, one process per action | 732 ms (690 to 775) | |
+| voxyard CLI, one `build` action | 3.9 ms (3.2 to 4.4) | |
+| voxyard CLI, 212 `place` actions in one script | 3.9 ms (3.7 to 5.4) | |
+| voxyard CLI, 212 `place` actions, one process per action | 704 ms (697 to 721) | |
 
 A door is one placement that fills two blocks, hence 212 placements for 213 blocks.
 
-Walking in through the door afterwards adds 4.6 s on the server, where the bot walks in real time (one of the 20 walk-ins after `/setblock` and `/fill` found no path, so `/fill` at 20 ticks/s has 4 runs). voxyard does the build and the walk in 3.4 ms (3.0 to 3.6) through the CLI and 0.67 ms (0.58 to 0.69) as two calls to a running MCP server.
+Walking in through the door afterwards adds 4.6 s on the server, where the bot walks in real time (one of the 20 walk-ins after `/setblock` and `/fill` found no path, so `/fill` at 20 ticks/s has 4 runs). voxyard does the build and the walk in 3.2 ms (3.1 to 3.4) through the CLI, and in 0.67 ms (0.58 to 0.69) as two calls to a running MCP server (that last figure is from the 22 Dec build).
 
 ### Town: every block change of a town an agent built
 
@@ -188,24 +188,24 @@ Walking in through the door afterwards adds 4.6 s on the server, where the bot w
 |---|---|
 | Minecraft, `/setblock`, 20 ticks/s | 567 ms (548 to 586) |
 | Minecraft, `/setblock`, `/tick sprint` | 560 ms (552 to 577) |
-| voxyard CLI, one process | 115 ms (113 to 120) |
+| voxyard CLI, one process | 111 ms (106 to 117) |
 
 ### Start and size
 
 | | Minecraft | voxyard |
 |---|---|---|
-| start on a fresh world | 6.36 s (6.25 to 6.46) to `Done` | 28 ms (27 to 29) for `new` and `observe` |
+| start on a fresh world | 6.36 s (6.25 to 6.46) to `Done` | 26 ms (25 to 27) for `new` and `observe` |
 | start on an existing world | 6.27 s (6.10 to 8.25) to `Done` | |
 | server jar, unpacked libraries and versions | 127,674,922 bytes | |
 | Java runtime | 244,696,749 bytes | |
 | bot: `node_modules` and the Node binary | 551,606,072 and 124,721,368 bytes | |
-| total on disk | 1,048,699,111 bytes | 1,002,192 bytes |
+| total on disk | 372,371,671 bytes for the server and Java; 1,048,699,111 with the bot | 1,557,320 bytes |
 
 The server start is measured with its libraries already unpacked. Sizes are `du -sbL`.
 
 ### What is comparable and what is not
 
-- The command rows are the closest pair: a list of blocks goes in, a world comes out. There voxyard is about 5 times faster on the town, 14 times on the cottage at 20 ticks/s and 2 times on the cottage under sprint.
+- The command rows are the closest pair: a list of blocks goes in, a world comes out. There voxyard is about 5 times faster on the town, 11 times on the cottage at 20 ticks/s and 1.7 times on the cottage under sprint.
 - The `bot.placeBlock` row is what a bot without operator rights has to do, and most of it is the client: Mineflayer turns its head before each placement, then waits for the server's block update. The harness also lets the bot fly in creative above the layer it is building, because a walking bot gets shut in by its own walls. A bot tuned to skip the head turn would be faster.
 - A Minecraft tick does far more than a voxyard tick: mobs, fluids, redstone, random block ticks, lighting and networking.
 - The bot waits for the server's block updates; voxyard has no network, and its CLI times include starting the process and loading and saving the world file.
@@ -225,7 +225,7 @@ Both renderers use one procedural texture atlas (`voxyard-core/src/texture.rs`, 
 - **Markers.** Check issues are drawn on top (`overlay.rs`) as translucent red (error) or amber (warning) boxes, brighter where visible and fainter where hidden behind blocks, with an optional green "ALL CHECKS PASS" or red banner. The markers use the check without fix trials, so a render of a town with markers takes about 0.6 s.
 - **Speed.** On a shared AMD EPYC 7B13 Linux machine, a 960 x 720 render of the gallery town (about 15,000 placed blocks) takes about 0.3 s without markers; 1920 x 880 takes 0.65 s at `--quality fast` and 1.2 s at `high` with 16 threads.
 - **Framing.** By default the camera fits whatever it draws (blocks, avatars, issue markers), so the view moves as a build grows. `--fit region` fits a yaw-independent bound of the `--region` box instead (a vertical cylinder around the box footprint, sampled at 64 points, plus a fixed banner allowance), so a fixed region gives the same framing at every `--step` and at every yaw of an orbit (tested to 1%). `--center x y z --scale PX` pins an orthographic camera: the point lands in the middle of the image at PX pixels per block. `--camera x y z [--look x y z] [--fov D]` is a perspective camera at an eye position looking at a point (default: the middle of the content) with a vertical field of view (default 50). `--no-banner` keeps the issue markers but drops the bottom bar. `voxyard_render::project` returns where a world point lands in the output image for given options, for overlays.
-- **Browser viewer** (`voxyard-wasm` + `web/`). The core and a mesher compile to a 373 KB wasm module (after `wasm-opt -Oz`) with no imports and plain `extern "C"` exports (no wasm-bindgen); the page is plain JavaScript and WebGL 1, and `web/build.sh` writes one 573 KB HTML file with the module and a world inlined, which also works from `file://`. It loads a `.vxy` (dropped, opened, or `?world=` URL), meshes the build with corner ambient occlusion and flood-filled sky and block light, and draws it with a sun, shadow map, sky, animated water and soft Minecraft-style face shading (sides 0.72 to 0.85 of the top). The terrain around the build is meshed as a surface shell and fades into the sky with distance. The camera frames the built core: the 2nd to 98th percentile of the placed non-natural blocks, so the landscaping, trees and roads an agent adds around a town do not shrink the town. On every seek it replays or undoes the recorded block changes, remeshes and runs the check for that step: a PASS or FAIL chip, issue labels in the scene, and a details list. Controls: drag to orbit, wheel or pinch to zoom, replay, a step slider, orbit. `window.voxyard` exposes `seek`, `setYaw`, `setPitch`, `setZoom`, `frame` and friends for scripted capture.
+- **Browser viewer** (`voxyard-wasm` + `web/`). The core and a mesher compile to a 375 KB wasm module (after `wasm-opt -Oz`) with no imports and plain `extern "C"` exports (no wasm-bindgen); the page is plain JavaScript and WebGL 1, and `web/build.sh` writes one 576 KB HTML file with the module and a world inlined, which also works from `file://`. It loads a `.vxy` (dropped, opened, or `?world=` URL), meshes the build with corner ambient occlusion and flood-filled sky and block light, and draws it with a sun, shadow map, sky, animated water and soft Minecraft-style face shading (sides 0.72 to 0.85 of the top). The terrain around the build is meshed as a surface shell and fades into the sky with distance. The camera frames the built core: the 2nd to 98th percentile of the placed non-natural blocks, so the landscaping, trees and roads an agent adds around a town do not shrink the town. On every seek it replays or undoes the recorded block changes, remeshes and runs the check for that step: a PASS or FAIL chip, issue labels in the scene, and a details list. Controls: drag to orbit, wheel or pinch to zoom, replay, a step slider, orbit. `window.voxyard` exposes `seek`, `setYaw`, `setPitch`, `setZoom`, `frame` and friends for scripted capture.
 
 ## Texture style
 
