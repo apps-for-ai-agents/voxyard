@@ -14,7 +14,7 @@ crates/voxyard-render  PNG ray tracer (miniz_oxide for zlib only)
 crates/voxyard         the `voxyard` binary: CLI, MCP server, bench
 crates/voxyard-wasm    raw extern "C" exports for the browser viewer (no wasm-bindgen)
 web/                   viewer page (WebGL, plain JS) and its build script
-demo/                  the scripted demo agent and its blueprint
+demo/                  the scripted demo agent, the hero pipeline (hero/) and the gallery sessions (gallery/)
 ```
 
 The core has no dependencies at all, including its own JSON reader and writer (`json.rs`), so the same code runs in the CLI, the MCP server and the browser.
