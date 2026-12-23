@@ -85,3 +85,13 @@ fn ring_courtyard_under_keep_overhang_is_a_yard() {
 fn harbor_passes() {
     assert_errors("e2-harbor-opus", &[]);
 }
+
+#[test]
+fn harbor_over_deep_water_checks_without_panic() {
+    assert_errors("g2-harbor-opus", &[]);
+}
+
+#[test]
+fn town_with_market_and_castle_passes() {
+    assert_errors("g1-town-opus", &[]);
+}

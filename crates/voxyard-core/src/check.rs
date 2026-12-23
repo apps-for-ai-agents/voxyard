@@ -1147,6 +1147,9 @@ fn spans(w: &World, s: &S, inn: &Interior, sid: usize, max_span: i32, max_over: 
         let mid_i = (r.a + r.b) / 2;
         let mid = at(mid_i, r.row);
         let under_interior = inn.cols.contains(&[mid[0], mid[2]]);
+        if !cantilever && under_interior && len <= max_span + 4 {
+            continue;
+        }
         let g = top_solid(w, mid[0], mid[2], mid[1] - 1);
         let over_water = (g + 1..mid[1]).any(|y| w.get(mid[0], y, mid[2]) == WATER);
         let width = rows.1 - rows.0 + 1;
@@ -1173,7 +1176,7 @@ fn spans(w: &World, s: &S, inn: &Interior, sid: usize, max_span: i32, max_over: 
         if cantilever {
             out.push(issue("overhang", Severity::Warning, sid, format!("overhang of {} blocks sticks out unsupported from {} to {} (limit {})", len, p3(a), p3(b), max_over), if r.free_a { a } else { b }, cells, vec![ops]));
         } else if under_interior {
-            out.push(issue("ceiling_span", Severity::Warning, sid, format!("ceiling spans {} blocks without support from {} to {} (limit {})", len, p3(a), p3(b), max_span), mid, cells, vec![ops]));
+            out.push(issue("ceiling_span", Severity::Warning, sid, format!("ceiling spans {} blocks without support from {} to {} (limit {})", len, p3(a), p3(b), max_span + 4), mid, cells, vec![ops]));
         } else {
             bridge = true;
             out.push(issue(
@@ -1342,13 +1345,16 @@ fn light_from(w: &World, light: &mut [u8], lo: [i32; 3], hi: [i32; 3], src: [i32
 }
 
 fn rooms(w: &World, s: &S, inn: &Interior, sid: usize, kind: &str, min_light: u8, out: &mut Vec<Issue>) -> usize {
+    let m = 15;
+    let lo = [s.lo[0] - m, (s.lo[1] - m).max(0), s.lo[2] - m];
+    let hi = [s.hi[0] + m, (s.hi[1] + m).min(HEIGHT - 1), s.hi[2] + m];
     let mut cells: FxSet<[i32; 3]> = FxSet::default();
     for c in &inn.cols {
-        let top = inn.rain[c].max(inn.eave[c]);
-        let floor = floor_of(w, c[0], c[1], s.lo[1]);
+        let top = inn.rain[c].max(inn.eave[c]).min(s.hi[1] + 1);
+        let floor = floor_of(w, c[0], c[1], s.lo[1]).max(s.lo[1] - 1);
         for y in floor + 1..top {
             let b = w.get(c[0], y, c[1]);
-            if !solid(b) && b != DOOR && y < HEIGHT {
+            if !solid(b) && b != DOOR && b != WATER && y < HEIGHT {
                 cells.insert([c[0], y, c[1]]);
             }
         }
@@ -1356,9 +1362,6 @@ fn rooms(w: &World, s: &S, inn: &Interior, sid: usize, kind: &str, min_light: u8
     if cells.is_empty() {
         return 0;
     }
-    let m = 15;
-    let lo = [s.lo[0] - m, (s.lo[1] - m).max(0), s.lo[2] - m];
-    let hi = [s.hi[0] + m, (s.hi[1] + m).min(HEIGHT - 1), s.hi[2] + m];
     let dim = [hi[0] - lo[0] + 1, hi[1] - lo[1] + 1, hi[2] - lo[2] + 1];
     let idx = |p: [i32; 3]| ((p[1] - lo[1]) * dim[2] + (p[2] - lo[2])) as usize * dim[0] as usize + (p[0] - lo[0]) as usize;
     let mut light = vec![0u8; (dim[0] * dim[1] * dim[2]) as usize];
@@ -1601,6 +1604,85 @@ fn diff_issues(w: &World, d: &Diff, out: &mut Vec<Issue>) {
     }
 }
 
+fn first_num(s: &str, after: &str) -> i32 {
+    s.split(after).nth(1).and_then(|t| t.split(' ').next()).and_then(|t| t.parse().ok()).unwrap_or(0)
+}
+
+fn group_runs(v: &mut Vec<Issue>, max_span: i32, max_over: i32) {
+    for kind in ["ceiling_span", "overhang"] {
+        let idx: Vec<usize> = (0..v.len()).filter(|&i| v[i].kind == kind).collect();
+        if idx.len() < 2 {
+            continue;
+        }
+        let mut parent: Vec<usize> = (0..idx.len()).collect();
+        fn root(p: &mut Vec<usize>, i: usize) -> usize {
+            let mut r = i;
+            while p[r] != r {
+                r = p[r];
+            }
+            p[i] = r;
+            r
+        }
+        let sets: Vec<FxSet<[i32; 3]>> = idx.iter().map(|&i| v[i].cells.iter().copied().collect()).collect();
+        for a in 0..idx.len() {
+            for b in a + 1..idx.len() {
+                let near = v[idx[a]].cells.iter().any(|c| {
+                    (-1..=1).any(|dy| (-3..=3).any(|dz| (-3..=3).any(|dx| sets[b].contains(&[c[0] + dx, c[1] + dy, c[2] + dz]))))
+                });
+                if near {
+                    let (ra, rb) = (root(&mut parent, a), root(&mut parent, b));
+                    if ra != rb {
+                        parent[rb] = ra;
+                    }
+                }
+            }
+        }
+        let mut groups: FxMap<usize, Vec<usize>> = FxMap::default();
+        for k in 0..idx.len() {
+            let r = root(&mut parent, k);
+            groups.entry(r).or_default().push(idx[k]);
+        }
+        let mut drop: FxSet<usize> = FxSet::default();
+        let mut keys: Vec<usize> = groups.keys().copied().collect();
+        keys.sort();
+        for r in keys {
+            let g = &groups[&r];
+            if g.len() < 2 {
+                continue;
+            }
+            let head = g[0];
+            let mut cells: Vec<[i32; 3]> = Vec::new();
+            let mut ops: Vec<Op> = Vec::new();
+            let mut longest = 0;
+            for &i in g {
+                cells.extend(v[i].cells.iter().copied());
+                if let Some(c) = v[i].cands.first() {
+                    ops.extend(c.iter().cloned());
+                }
+                longest = longest.max(if kind == "overhang" { first_num(&v[i].message, "overhang of ") } else { first_num(&v[i].message, "spans ") });
+            }
+            let (a, b) = bounds(&cells);
+            let message = if kind == "overhang" {
+                format!("{} overhangs of up to {} blocks stick out unsupported between {} and {} (limit {})", g.len(), longest, p3(a), p3(b), max_over)
+            } else {
+                format!("ceiling spans up to {} blocks without support across {} rows between {} and {} (limit {})", longest, g.len(), p3(a), p3(b), max_span + 4)
+            };
+            let at = v[head].at;
+            let sid = v[head].structure;
+            v[head] = issue(kind, Severity::Warning, sid, message, at, cells, vec![ops]);
+            for &i in &g[1..] {
+                drop.insert(i);
+            }
+        }
+        let mut k = 0;
+        v.retain(|_| {
+            let keep = !drop.contains(&k);
+            k += 1;
+            keep
+        });
+    }
+}
+
 fn enclosed(s: &S, inn: &Interior) -> Option<([i32; 3], [i32; 3])> {
     if inn.cols.is_empty() {
         return None;
@@ -1667,6 +1749,7 @@ fn structure(w: &World, s: &S, region: ([i32; 3], [i32; 3]), sid: usize, o: &Opt
         top_route(w, s, &inn, &ds, &inside, t, sid, kind_guess, &mut local);
     }
     let is_bridge = spans(w, s, &inn, sid, o.max_span, o.max_overhang, &mut local);
+    group_runs(&mut local, o.max_span, o.max_overhang);
     stairs(w, s, g.as_ref(), &inside, sid, &mut local);
     let nrooms = if !inn.cols.is_empty() { rooms(w, s, &inn, sid, kind_guess, o.min_light, &mut local) } else { 0 };
     let kind = if kind_guess != "structure" {
