@@ -1,6 +1,6 @@
-# voxyard
+# voxyard: Minecraft for AI agents
 
-Minecraft for AI agents in one 1.6 MB file (a Minecraft server with Java is 372 MB), with a check that tells the agent what is wrong with its build, where, and the actions that fix it.
+A voxel world for AI agents in one 1.6 MB file (a Minecraft server with Java is 372 MB), with a check that tells the agent what is wrong with its build, where, and the actions that fix it. It is also an MCP server: give Claude Code or any other MCP client one sentence and it builds there, with no Java, game server or account to set up.
 
 *Not an official Minecraft product; not associated with Mojang or Microsoft.*
 
@@ -8,7 +8,9 @@ Minecraft for AI agents in one 1.6 MB file (a Minecraft server with Java is 372 
 
 *One sentence to Claude Code (Opus 5.6) with nothing but voxyard's MCP tools; it wrote all 25 blueprints itself. 4 min 50 s, $1.58, 51 tool calls. The frames replay the session's own steps and check results: its first check, near the end, found a room in the castle with no light; it placed torches and the next check passed. [Full transcript](demo/gallery/town/transcript.md) · [open the town in your browser](https://mikamika06.github.io/voxyard/?world=town.vxy)*
 
-**What it is not:** not Minecraft, and not a Minecraft client or server. No mobs, redstone, multiplayer networking, flowing water or survival hunger. If you want bots playing in a real Minecraft world, use Mindcraft or Voyager. voxyard keeps the building: terrain, 37 blocks, an avatar with physics, basic crafting, and a check that reads the finished build (roof holes, doors nobody can reach, dark rooms, unsupported spans) and answers with coordinates and a fix, with no server to run.
+## Is voxyard a Minecraft alternative for AI agents?
+
+For building, yes; for playing Minecraft, no. voxyard is not Minecraft, and not a Minecraft client, server or mod: it has no mobs, redstone, multiplayer networking, flowing water or survival hunger. It keeps the building: terrain, 37 blocks, an avatar with physics, basic crafting, and a check that reads the finished build (roof holes, doors nobody can reach, dark rooms, unsupported spans) and answers with coordinates and a fix. A Minecraft MCP server lets an agent drive a bot inside a running Minecraft game; voxyard is the world and the MCP server in one program, so there is nothing else to start. It runs on Linux, macOS and Windows (1.6 MB on Linux, 1.2 MB on an Apple Silicon Mac) and installs with one `curl` line or `cargo install`, as shown under [Install](#install). If you want bots playing in a real Minecraft world, use Mindcraft, Voyager or a Minecraft MCP server.
 
 ## Try it
 
