@@ -6,9 +6,12 @@ on:
     paths:
       - "web/**"
       - "crates/**"
+      - "demo/gallery/**"
       - "Cargo.toml"
       - "Cargo.lock"
       - ".github/workflows/pages.yml"
+  release:
+    types: [published]
   workflow_dispatch:
 
 permissions:
@@ -39,8 +42,11 @@ jobs:
           mkdir -p _site
           cp web/dist/viewer.html _site/index.html
           cp web/demo.vxy _site/demo.vxy
+          for d in demo/gallery/*/; do cp "$d/world.vxy" "_site/$(basename "$d").vxy"; done
           touch _site/.nojekyll
       - uses: actions/configure-pages@v6.0.0
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v5.0.1
         with:
           path: _site
