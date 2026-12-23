@@ -171,11 +171,16 @@ fn sixteen_agents_over_stdio() {
     assert!(!is_error(&r), "{}", t);
     assert!(!t.contains("joined"), "{}", t);
     let (t, _) = s2.call("save_world", Json::obj().set("path", dir.join("copy.vxy").to_string_lossy().as_ref()));
-    assert!(t.starts_with("saved"), "{}", t);
+    assert!(t.starts_with("saved a copy to") && t.contains("keep saving to"), "{}", t);
     let copy = Json::parse(&std::fs::read_to_string(dir.join("copy.vxy")).unwrap()).unwrap();
     assert_eq!(copy.get("agents").and_then(|a| a.as_arr()).map(|a| a.len()), Some(16));
     let last = copy.get("steps").and_then(|v| v.as_arr()).and_then(|v| v.last()).unwrap().clone();
     assert_eq!((last.str_of("action"), last.i64_of("agent")), (Some("wait 1"), Some(15)));
+    let (t, r) = s2.call("act", Json::obj().set("agent", "a15").set("actions", "wait 2"));
+    assert!(!is_error(&r), "{}", t);
+    let live = Json::parse(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let last = live.get("steps").and_then(|v| v.as_arr()).and_then(|v| v.last()).unwrap().clone();
+    assert_eq!(last.str_of("action"), Some("wait 2"));
     drop(s2.input);
     assert!(s2.child.wait().unwrap().success());
 }

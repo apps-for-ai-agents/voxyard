@@ -13,7 +13,7 @@ use voxyard_core::{Mode, World};
 const TOOLS: &str = r##"[
 {"name":"new_world","description":"Start a fresh world (replaces the current one). Hills terrain from a seed, or flat ground. Creative mode: every block is free, place and mine reach any distance, and place replaces what is there. Survival: blocks come from the inventory, reach 5, tools needed for stone.","inputSchema":{"type":"object","properties":{"seed":{"type":"integer","description":"terrain seed, default 1"},"mode":{"type":"string","enum":["creative","survival"]},"flat":{"type":"integer","description":"if set, flat ground at this y instead of hills"},"path":{"type":"string","description":"save file; the world is saved there after every change"}}}},
 {"name":"load_world","description":"Load a saved .vxy world file and keep saving to it after every change.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}},"required":["path"]}},
-{"name":"save_world","description":"Save the world. Without path, saves to the current file.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}}}},
+{"name":"save_world","description":"Save the world. Every change is already saved to the current file (the one the server was started with, or the last one loaded or created); with a path, this writes a copy there and the current file stays the same.","inputSchema":{"type":"object","properties":{"path":{"type":"string"}}}},
 {"name":"observe","description":"What an agent sees: position, inventory, other agents, nearby blocks, three block layers around the feet and a surface height map. Coordinates are x (east), y (up), z (south). For a wider view use survey.","inputSchema":{"type":"object","properties":{"agent":{"type":"string","description":"agent name, default a"},"radius":{"type":"integer","description":"grid radius 2..16, default 5"},"format":{"type":"string","enum":["text","json"]}}}},
 {"name":"act","description":"Run actions as one agent, in order, one per line or separated by ';'. Stops at the first failure and says why. A new agent name adds that agent next to the spawn point. ACTIONS_HELP","inputSchema":{"type":"object","properties":{"actions":{"type":"string"},"agent":{"type":"string","description":"agent name, default a; a new name adds an agent"}},"required":["actions"]}},
 {"name":"survey","description":"Map a large area around an agent (default 128x128 blocks in 4x4 cells, up to 256): each cell's highest ground y and what covers it (water, trees, built, turf, stone, sand, snow), the highest ground, the nearest higher ground, water, trees, builds and other agents. With site [w, d] it also lists the best flat dry sites for that footprint near the center, each with the 'at' corner for build and a fill line to level it.","inputSchema":{"type":"object","properties":{"agent":{"type":"string","description":"agent name, default a"},"center":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2,"description":"[x, z]; default the agent's position"},"size":{"type":"integer","description":"side in blocks, 16..256, default 128"},"cell":{"type":"integer","description":"cell side in blocks, default 4"},"site":{"type":"array","items":{"type":"integer"},"minItems":2,"maxItems":2,"description":"footprint [width x, depth z] to find flat sites for, e.g. [9, 9]"},"format":{"type":"string","enum":["text","json"]}}}},
@@ -133,8 +133,13 @@ fn call(st: &mut State, name: &str, args: &Json) -> Result<Json, String> {
         "save_world" => {
             let p = args.str_of("path").map(|s| s.to_string()).or(st.path.clone()).ok_or("no path: give 'path'")?;
             write_world(&p, &st.world)?;
-            st.path = Some(p.clone());
-            text(format!("saved {}", p), false)
+            match &st.path {
+                Some(cur) if *cur != p => text(format!("saved a copy to {}; later changes keep saving to {}", p, cur), false),
+                _ => {
+                    st.path = Some(p.clone());
+                    text(format!("saved {}", p), false)
+                }
+            }
         }
         "observe" => {
             let ai = existing_agent(&st.world, args)?;
