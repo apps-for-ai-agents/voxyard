@@ -31,7 +31,14 @@ pub const TORCH: Block = 27;
 pub const LAMP: Block = 28;
 pub const WORKBENCH: Block = 29;
 pub const STAIRS: Block = 30;
-pub const BLOCK_COUNT: usize = 31;
+pub const ASHLAR: Block = 31;
+pub const DARK_PLANKS: Block = 32;
+pub const TILES: Block = 33;
+pub const MOSSY_RUBBLE: Block = 34;
+pub const TIMBER: Block = 35;
+pub const HAY: Block = 36;
+pub const PATH: Block = 37;
+pub const BLOCK_COUNT: usize = 38;
 
 pub const SOLID: u16 = 1;
 pub const OPAQUE: u16 = 2;
@@ -63,28 +70,28 @@ const S: u16 = SOLID | OPAQUE;
 
 pub static BLOCKS: [BlockInfo; BLOCK_COUNT] = [
     b("air", '.', [0, 0, 0], 0, 0, 0, 0),
-    b("turf", 'g', [104, 166, 74], S | NATURAL, 12, 0, SOIL as Item),
-    b("soil", 'd', [134, 96, 67], S | NATURAL, 10, 0, SOIL as Item),
-    b("stone", 's', [128, 129, 134], S | PICK | NATURAL, 30, 0, RUBBLE as Item),
-    b("rubble", 'c', [112, 110, 114], S | PICK, 32, 0, RUBBLE as Item),
-    b("sand", 'a', [222, 207, 152], S | FALLS | NATURAL, 10, 0, SAND as Item),
+    b("turf", 'g', [110, 162, 70], S | NATURAL, 12, 0, SOIL as Item),
+    b("soil", 'd', [138, 98, 66], S | NATURAL, 10, 0, SOIL as Item),
+    b("stone", 's', [132, 132, 134], S | PICK | NATURAL, 30, 0, RUBBLE as Item),
+    b("rubble", 'c', [124, 122, 120], S | PICK, 32, 0, RUBBLE as Item),
+    b("sand", 'a', [220, 204, 150], S | FALLS | NATURAL, 10, 0, SAND as Item),
     b("gravel", 'v', [138, 130, 126], S | FALLS | NATURAL, 12, 0, GRAVEL as Item),
-    b("water", '~', [52, 112, 196], LIQUID | TRANSLUCENT | NATURAL, 0, 0, 0),
-    b("trunk", 'L', [106, 80, 52], S | NATURAL, 40, 0, TRUNK as Item),
-    b("foliage", '*', [62, 128, 56], SOLID | NATURAL, 4, 0, 0),
-    b("planks", 'p', [184, 146, 92], S, 40, 0, PLANKS as Item),
+    b("water", '~', [48, 108, 182], LIQUID | TRANSLUCENT | NATURAL, 0, 0, 0),
+    b("trunk", 'L', [104, 78, 52], S | NATURAL, 40, 0, TRUNK as Item),
+    b("foliage", '*', [74, 132, 56], SOLID | NATURAL, 4, 0, 0),
+    b("planks", 'p', [184, 144, 90], S, 40, 0, PLANKS as Item),
     b("glass", 'G', [196, 228, 238], SOLID | TRANSLUCENT, 6, 0, 0),
-    b("brick", 'b', [168, 76, 62], S | PICK, 40, 0, BRICK as Item),
+    b("brick", 'b', [166, 80, 62], S | PICK, 40, 0, BRICK as Item),
     b("coal_ore", 'o', [70, 70, 76], S | PICK | NATURAL, 34, 0, ITEM_COAL),
     b("iron_ore", 'i', [196, 158, 128], S | STONE_PICK | NATURAL, 40, 0, IRON_ORE as Item),
     b("clay", 'y', [158, 164, 178], S | NATURAL, 12, 0, CLAY as Item),
     b("snow", 'n', [240, 244, 250], S | NATURAL, 4, 0, SNOW as Item),
     b("ice", 'I', [150, 196, 242], SOLID | TRANSLUCENT, 10, 0, 0),
     b("bedrock", 'B', [52, 52, 58], S | UNBREAKABLE | NATURAL, 255, 0, 0),
-    b("thatch", 'h', [206, 172, 74], S, 8, 0, THATCH as Item),
+    b("thatch", 'h', [198, 164, 82], S, 8, 0, THATCH as Item),
     b("slate", 'k', [72, 80, 96], S | PICK, 36, 0, SLATE as Item),
     b("marble", 'm', [234, 232, 226], S | PICK, 36, 0, MARBLE as Item),
-    b("cloth_white", 'W', [236, 236, 236], S, 16, 0, CLOTH_WHITE as Item),
+    b("cloth_white", 'W', [234, 232, 226], S, 16, 0, CLOTH_WHITE as Item),
     b("cloth_red", 'R', [184, 52, 46], S, 16, 0, CLOTH_RED as Item),
     b("cloth_blue", 'U', [52, 84, 174], S, 16, 0, CLOTH_BLUE as Item),
     b("door", 'D', [142, 100, 58], THIN, 20, 0, DOOR as Item),
@@ -93,6 +100,13 @@ pub static BLOCKS: [BlockInfo; BLOCK_COUNT] = [
     b("lamp", 'l', [255, 232, 156], S, 6, 15, LAMP as Item),
     b("workbench", 'x', [152, 112, 70], S, 40, 0, WORKBENCH as Item),
     b("stairs", '^', [170, 134, 84], S, 30, 0, STAIRS as Item),
+    b("ashlar", 'A', [150, 146, 138], S | PICK, 36, 0, ASHLAR as Item),
+    b("dark_planks", 'P', [100, 70, 46], S, 40, 0, DARK_PLANKS as Item),
+    b("tiles", 'T', [174, 92, 60], S | PICK, 30, 0, TILES as Item),
+    b("mossy_rubble", 'M', [112, 116, 98], S | PICK, 32, 0, MOSSY_RUBBLE as Item),
+    b("timber", 'F', [224, 212, 184], S, 30, 0, TIMBER as Item),
+    b("hay", 'Y', [214, 178, 72], S, 6, 0, HAY as Item),
+    b("path", 'r', [166, 134, 92], S, 10, 0, PATH as Item),
 ];
 
 pub type Item = u8;

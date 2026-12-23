@@ -41,7 +41,7 @@ The core has no dependencies at all, including its own JSON reader and writer (`
 
 - Chunks are 16 x 16 columns, 128 blocks tall (`terrain::HEIGHT`), stored as one byte per block plus a bitset that marks blocks placed by agents. Chunks are created lazily in a hash map keyed by chunk x/z (a small Fx-style hasher instead of the default SipHash, because chunk lookups are on the hot path). `World::get` on a chunk that is not loaded falls back to the generator, so reads are always correct; hot paths call `ensure_area` first.
 - The "placed" bit is what turns blocks into structures for the checks. Natural terrain is never a structure.
-- Block types: 30 plus air, each with our own name, a one-character code used in grids and blueprints, an RGB colour, flags (solid, opaque, liquid, climbable, falls, needs a pickaxe, translucent, thin) and a light level. `voxyard blocks` lists them.
+- Block types: 37 plus air, each with our own name, a one-character code used in grids and blueprints, an RGB colour, flags (solid, opaque, liquid, climbable, falls, needs a pickaxe, translucent, thin) and a light level. `voxyard blocks` lists them.
 
 ### Terrain (deterministic, integer only)
 
@@ -97,7 +97,7 @@ A world holds any number of named agents; the first is `a`. Every command that a
 Each action ticks the whole world, so idle agents keep their physics (one standing mid-air falls). The save already stored every agent; steps store the agent index, and agents are never removed, so indices stay valid. `tests/api.rs` builds a 16-agent world twice through the action API and checks the saves are byte-identical and that load then save gives the same bytes; `crates/voxyard/tests/cli.rs` and `tests/mcp.rs` do the same through the binary and the MCP stdio server.
 - Every action is recorded as a step with all block changes (old and new value and the placed bit), the agent position and the tick. `build` records one step per blueprint layer so replays show the house rising.
 
-Recipes (`voxyard recipes`): planks from trunk, sticks from planks, workbench, torch (coal + stick), wood and stone pick, axe and shovel, door, ladder, stairs.
+Recipes (`voxyard recipes`): planks from trunk, sticks from planks, workbench, torch (coal + stick), wood and stone pick, axe and shovel, door, ladder, stairs, and the building blocks ashlar (rubble), dark planks (planks + coal), tiles (clay), timber (clay + sticks) and path (soil + gravel).
 
 ### Observation
 
@@ -163,9 +163,37 @@ Two renderers share one mesher (`voxyard-core/src/mesh.rs`) and one procedural t
 - **Light.** Corner ambient occlusion from three neighbours (levels 0.50, 0.66, 0.82, 1.0, with the quad diagonal flipped to avoid AO creases), directional shade (top 1.0, z faces 0.84, x faces 0.70, bottom 0.52) with a slight blue lift in shadow, and a +-3% per-block tone variation on natural blocks so big flat areas show the grid. Torches and lamps are self-lit.
 - **See-through blocks.** Water's top sits at 0.875 of a block with alpha 165; ice alpha 215; glass alpha from its texture (a frame with a clear centre). Opaque pass first (alpha test at 0.5), then translucent faces sorted back to front with depth test on and depth writes off.
 - **Thin blocks.** A door is a 3/16 slab turned to its walls; a ladder is real geometry (two rails, four rungs) against the first solid neighbour; a torch is a stick plus a self-lit flame. Stairs are drawn as a cube with a step-profile texture because the block has no facing.
-- **Textures.** 16 px tiles in an 8 x 6 atlas, each with a 2 px copied border so WebGL sampling does not bleed seams. Every pattern is integer hashing plus value noise, coloured from the block's own colour. Nothing comes from any game's assets.
+- **Textures.** 16 px tiles in a 256 x 256 atlas, generated at startup by `texture::atlas()`; see "Texture style" below. Nothing comes from any game's assets or resource packs.
 - **PNG renderer** (`voxyard-render`). A software rasteriser: 2 x 2 supersampling, z-buffer, perspective-correct interpolation, fixed-point (1/16 pixel) edges with the top-left fill rule so shared edges never crack or double-blend. Orthographic isometric by default (yaw 45, pitch 30), perspective on request. The camera fits the projected extent with a 6% margin and reserves room for the banner. Check issues are drawn as translucent red (error) or amber (warning) boxes, brighter where visible, fainter where hidden behind blocks; the banner is green "ALL CHECKS PASS" or red with the error kinds. PNG encoding picks the best of five filters per row, zlib level 4 via miniz_oxide. A 960 x 720 render takes 35 to 55 ms.
 - **Browser viewer** (`voxyard-wasm` + `web/`). The core and mesher compile to a 94 KB wasm module with no imports and plain `extern "C"` exports (no wasm-bindgen). The page is plain JavaScript and WebGL 1. It loads a `.vxy` (dropped, opened, or `?world=` URL), fixes the region once from the final state, and on every seek replays or undoes the recorded block changes and remeshes; agents stand where their latest step left them. Controls: drag to orbit, wheel to zoom, play/pause, a step slider, orbit toggle. `window.voxyard` exposes `seek`, `setYaw`, `setPitch`, `setZoom`, `frame` and friends for scripted capture. `web/build.sh` runs wasm-opt and writes `web/dist/viewer.html`, a single file with the module (and `web/demo.vxy`) inlined as base64, which also works from `file://`.
+
+## Texture style
+
+The tiles are drawn by code in `crates/voxyard-core/src/texture.rs`, one function of (x, y) per tile. The goal is the look of a good hand-made 16 x 16 pack: natural, slightly warm, crisp, readable both at isometric distance (a block face is about 20 px in a default render, so a texel is about 1.3 px) and up close. Reference screenshots of shader and resource packs were used only for mood and palette; nothing was traced or copied.
+
+- **Tone ramp, not brightness scaling.** Every texel is the block's colour plus a tone `t` (about -1.6 to +1.6). `tone()` changes brightness (+30% at t = 1, -36% at t = -1) and shifts hue with it, in proportion to the colour's brightness: lit texels move toward warm yellow, shaded ones toward cool blue. Hand-made pixel art does the same, and it is why grass, stone and wood look warm in the light and cool in the cracks without any colour filter.
+- **Few, quantised shades.** `t` is rounded to a step of 0.05 to 0.2 per material, so a tile has a handful of discrete shades in crisp clusters instead of smooth noise that turns to mush at distance.
+- **Relief from a top-left light inside the tile.** Stones, bricks, planks, roof tiles, nuggets and leaves get a highlight on their top and left edge and a shadow on the bottom and right; joints (mortar, board seams, gaps between leaves) are the darkest tone. Together with the mesher's per-face shade this reads as depth without normal maps.
+- **Two scales of detail.** A mid-scale structure survives the renderer's 2 x 2 supersampling (brick courses, two cut stones per ashlar block, board seams, two rows of barrel tiles, leaf clusters, bark grooves); single-pixel speckle at low amplitude is for close-ups.
+- **Materials.** Rubble, gravel and mossy rubble are a wrapped jittered-grid Voronoi with a tone per stone and pillow shading; moss sits where a low-frequency mask is high and in the crevices. Foliage is three layers of small leaf sprites (back dark, front bright) over near-black gaps, so a tree crown has depth. Bark has vertical grooves that wobble with height; trunk tops have rings and a bark rim. Ores are shaded nuggets with a drop shadow on the stone. Water has wave dashes and a teal patch; glass is an opaque frame around a nearly clear pane with two glints. Grass tops mix soft blotches with bright blade tips over a darker pixel and a few dry, yellower pixels; the side has an uneven overhang with a shadow line on the soil.
+- **Seamless.** Value noise uses lattices of 4 and 8 px and Voronoi checks wrapped neighbours, so every pattern repeats at 16 px and walls and floors tile without seams.
+- **Same everywhere.** Only integer hashes and `+ - * / sqrt floor round` on f32 (no trig), so the native renderer and the wasm viewer get the same atlas.
+
+**Atlas layout.** 16 px tiles in an 8 x 8 grid of 32 px cells: each tile is surrounded by 8 px of its own edge texels. The atlas is 256 x 256, a power of two, so a WebGL 1 viewer can call `generateMipmap`; with an 8 px border, mip levels 1 to 3 never sample a neighbouring tile. 50 tiles are used and 14 are free. The PNG renderer and the viewer read `ATLAS_W` and `ATLAS_H` (`vx_atlas_w`, `vx_atlas_h` in wasm); nothing hard-codes the size.
+
+**Building blocks added for castles and villages** (ids 31 to 37, appended after the original 31 ids, so no id moved; saves store block names, so old worlds load unchanged, which `tests/blocks.rs` checks on `web/demo.vxy`):
+
+| block | char | use | recipe |
+|---|---|---|---|
+| `ashlar` | `A` | cut stone bricks, two staggered courses per block, for walls and towers | 4 rubble -> 4, at a workbench |
+| `dark_planks` | `P` | dark wood for beams, gates, floors and trim | 4 planks + 1 coal -> 4, at a workbench |
+| `tiles` | `T` | terracotta roof tiles, two staggered rows of barrel tiles | 4 clay -> 4, at a workbench |
+| `mossy_rubble` | `M` | old wall bases and ruins | none (creative) |
+| `timber` | `F` | half-timbered wall: plaster with a dark beam on every edge and a diagonal brace; its top and bottom show the beam | 2 clay + 4 sticks -> 4, at a workbench |
+| `hay` | `Y` | hay bales with twine bands, for farms and stables | none (creative) |
+| `path` | `r` | packed earth with pebbles for roads; sides are soil under a thin packed band | 1 soil + 1 gravel -> 2 |
+
+The three extra blocks were chosen for what makes a village read as a village from far away: `timber` gives the most recognisable cottage wall as one block, `path` gives roads that look like roads (gravel looked like rubble), and hay bales are the cheapest prop that makes a farm look lived in. All seven are solid, opaque, full cubes with no special mesh, so checks, physics and the viewer treat them like planks or stone.
 
 ## Demo and GIF
 

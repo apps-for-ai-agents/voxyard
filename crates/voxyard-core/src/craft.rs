@@ -21,6 +21,11 @@ pub static RECIPES: &[Recipe] = &[
     Recipe { out: DOOR, n: 3, ins: &[(PLANKS, 6)], bench: true },
     Recipe { out: LADDER, n: 3, ins: &[(ITEM_STICK, 7)], bench: true },
     Recipe { out: STAIRS, n: 4, ins: &[(PLANKS, 6)], bench: true },
+    Recipe { out: ASHLAR, n: 4, ins: &[(RUBBLE, 4)], bench: true },
+    Recipe { out: DARK_PLANKS, n: 4, ins: &[(PLANKS, 4), (ITEM_COAL, 1)], bench: true },
+    Recipe { out: TILES, n: 4, ins: &[(CLAY, 4)], bench: true },
+    Recipe { out: TIMBER, n: 4, ins: &[(CLAY, 2), (ITEM_STICK, 4)], bench: true },
+    Recipe { out: PATH, n: 2, ins: &[(SOIL, 1), (GRAVEL, 1)], bench: false },
 ];
 
 pub fn find(it: Item) -> Option<&'static Recipe> {
@@ -53,8 +58,8 @@ pub fn tool_tier(inv: &[u32], kind: &str) -> u8 {
 
 pub fn tool_kind(b: Block) -> &'static str {
     match b {
-        TRUNK | PLANKS | WORKBENCH | DOOR | LADDER | STAIRS | THATCH => "axe",
-        TURF | SOIL | SAND | GRAVEL | CLAY | SNOW => "shovel",
+        TRUNK | PLANKS | WORKBENCH | DOOR | LADDER | STAIRS | THATCH | DARK_PLANKS | TIMBER | HAY => "axe",
+        TURF | SOIL | SAND | GRAVEL | CLAY | SNOW | PATH => "shovel",
         _ => "pick",
     }
 }
