@@ -132,7 +132,73 @@ A world file is JSON: format tag, seed, terrain kind, mode, tick, agents (positi
 
 - tick rate: seed 1, hills, 9 x 9 loaded chunks, agents spread over 60 x 60 blocks walking in random directions (re-chosen every 80 ticks, or every 10 when blocked) and jumping at random, steered back when they wander 40 blocks away. One world tick runs avatar physics for every agent and falling blocks. Reported for 1 agent and 16 agents, with the distance walked as a sanity check that they are moving;
 - 1,000 agent actions through the same text API the CLI and MCP use: move in four directions, jump, place, mine, craft, observe, and a full `check` every tenth action;
-- the comparison with a Java server is simple arithmetic: a server runs at most 20 ticks per second in real time, so N simulated ticks take N / 20 seconds there. voxyard simulates less than the Java game does (no mobs, redstone, lighting updates, networking or chunk saving), so the speedup describes how much faster an agent episode runs here, not a like-for-like engine comparison.
+
+The comparison with a Minecraft server is measured, not derived from the tick rate: see the next section.
+
+## Speed, measured against Minecraft
+
+Setup:
+
+- server: Minecraft Java Edition server 26.1 from Mojang's download, run by OpenJDK 25.0.5 with a 4 GB heap, flat world, creative, view distance 6, no network compression, command feedback, command logging and mob spawning off;
+- client: Mineflayer 4.39.1 with mineflayer-pathfinder 2.4.5 on Node 22.24.0, on the same machine over loopback;
+- voxyard 0.1.0, release build, 1,002,192 bytes;
+- machine: a shared AMD EPYC 7B13 Linux machine (128 logical CPUs, load average 5 to 12 during the runs);
+- every figure is the median of 5 runs with the range in brackets, after one discarded warm-up run. A Minecraft time runs from the first action the bot sends until the last block is confirmed back to it.
+
+Commands, from the repository root:
+
+```
+EULA=true bench/minecraft/run.sh vanilla
+bench/minecraft/run.sh voxyard
+bench/minecraft/run.sh footprint
+```
+
+Raw records go to `bench/minecraft/out/` as `runs.jsonl` and `summary.json`.
+
+### Cottage: `demo/cottage.json`, 213 blocks
+
+| how the blocks are placed | 20 ticks/s | `/tick sprint` |
+|---|---|---|
+| Minecraft, `bot.placeBlock`, one block at a time | 132.1 s (131.9 to 138.0) | 131.7 s (131.7 to 131.8) |
+| Minecraft, one `/setblock` per block | 44.6 ms (37.4 to 57.5) | 6.6 ms (5.9 to 10.8) |
+| Minecraft, `/fill` by rows | 46.6 ms (10.2 to 52.7) | 4.9 ms (4.3 to 7.4) |
+| voxyard CLI, one `build` action | 3.3 ms (3.0 to 3.5) | |
+| voxyard CLI, 212 `place` actions in one script | 4.0 ms (3.7 to 5.0) | |
+| voxyard CLI, 212 `place` actions, one process per action | 732 ms (690 to 775) | |
+
+A door is one placement that fills two blocks, hence 212 placements for 213 blocks.
+
+Walking in through the door afterwards adds 4.6 s on the server, where the bot walks in real time (one of the 20 walk-ins after `/setblock` and `/fill` found no path, so `/fill` at 20 ticks/s has 4 runs). voxyard does the build and the walk in 3.4 ms (3.0 to 3.6) through the CLI and 0.67 ms (0.58 to 0.69) as two calls to a running MCP server.
+
+### Town: every block change of a town an agent built
+
+`bench/minecraft/town.vxy.gz` is a voxyard world in which Claude built a castle, houses, a market, a church and a bridge. The replay is all 32,450 recorded block changes in order, one `/setblock` or one single-cell `fill` each. Both sides get the same list; doors and ladders become planks, water becomes glass and gravel becomes rubble, so nothing flows, falls or needs support. The harness checks the final state on both sides.
+
+| replay | time |
+|---|---|
+| Minecraft, `/setblock`, 20 ticks/s | 567 ms (548 to 586) |
+| Minecraft, `/setblock`, `/tick sprint` | 560 ms (552 to 577) |
+| voxyard CLI, one process | 115 ms (113 to 120) |
+
+### Start and size
+
+| | Minecraft | voxyard |
+|---|---|---|
+| start on a fresh world | 6.36 s (6.25 to 6.46) to `Done` | 28 ms (27 to 29) for `new` and `observe` |
+| start on an existing world | 6.27 s (6.10 to 8.25) to `Done` | |
+| server jar, unpacked libraries and versions | 127,674,922 bytes | |
+| Java runtime | 244,696,749 bytes | |
+| bot: `node_modules` and the Node binary | 551,606,072 and 124,721,368 bytes | |
+| total on disk | 1,048,699,111 bytes | 1,002,192 bytes |
+
+The server start is measured with its libraries already unpacked. Sizes are `du -sbL`.
+
+### What is comparable and what is not
+
+- The command rows are the closest pair: a list of blocks goes in, a world comes out. There voxyard is about 5 times faster on the town, 14 times on the cottage at 20 ticks/s and 2 times on the cottage under sprint.
+- The `bot.placeBlock` row is what a bot without operator rights has to do, and most of it is the client: Mineflayer turns its head before each placement, then waits for the server's block update. The harness also lets the bot fly in creative above the layer it is building, because a walking bot gets shut in by its own walls. A bot tuned to skip the head turn would be faster.
+- A Minecraft tick does far more than a voxyard tick: mobs, fluids, redstone, random block ticks, lighting and networking.
+- The bot waits for the server's block updates; voxyard has no network, and its CLI times include starting the process and loading and saving the world file.
 
 ## Rendering
 
