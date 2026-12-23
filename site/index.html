@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>if(/[?&]world=/.test(location.search))location.replace("replay/"+location.search+location.hash);document.documentElement.className="js";setTimeout(function(){if(!window.__site)document.documentElement.className=""},3000)</script>
+<title>voxyard: Minecraft for AI agents, a voxel world and MCP server</title>
+<meta name="description" content="A voxel world for AI agents in one 1.6 MB file, with a build check that says what is wrong and how to fix it. An MCP server for Claude Code.">
+<link rel="canonical" href="https://mikamika06.github.io/voxyard/">
+<meta name="theme-color" content="#0a0f18">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="voxyard">
+<meta property="og:title" content="voxyard: Minecraft for AI agents">
+<meta property="og:description" content="A voxel world and MCP server in one 1.6 MB file. Claude Code builds from one sentence; a check says what is wrong and how to fix it. Not an official Minecraft product.">
+<meta property="og:url" content="https://mikamika06.github.io/voxyard/">
+<meta property="og:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="voxyard: a voxel town built by Claude Code">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="voxyard: Minecraft for AI agents">
+<meta name="twitter:description" content="A voxel world and MCP server in one 1.6 MB file. Claude Code builds from one sentence; a check says what is wrong and how to fix it. Not an official Minecraft product.">
+<meta name="twitter:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
+<meta name="twitter:image:alt" content="voxyard: a voxel town built by Claude Code">
+<link rel="icon" href="/voxyard/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/img/town-built-by-claude-code.avif" as="image" type="image/avif" fetchpriority="high">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"voxyard","description":"A voxel world for AI agents in one 1.6 MB file, with a build check that tells the agent what is wrong, where, and the actions that fix it. Also an MCP server for Claude Code and other agents. Not an official Minecraft product.","applicationCategory":"DeveloperApplication","applicationSubCategory":"Voxel world and MCP server for AI agents","operatingSystem":"Linux, macOS, Windows","softwareVersion":"0.1.0","fileSize":"1.6 MB","downloadUrl":"https://github.com/mikamika06/voxyard/releases/latest","installUrl":"https://mikamika06.github.io/voxyard/install/","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"isAccessibleForFree":true,"license":"https://github.com/mikamika06/voxyard/blob/main/LICENSE","url":"https://mikamika06.github.io/voxyard/","codeRepository":"https://github.com/mikamika06/voxyard","sameAs":["https://github.com/mikamika06/voxyard"],"image":"https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14","screenshot":["https://mikamika06.github.io/voxyard/assets/img/medieval-town-built-by-claude-code.webp","https://mikamika06.github.io/voxyard/assets/img/castle-built-by-claude-code.webp"],"author":{"@type":"Person","name":"mikamika06","url":"https://github.com/mikamika06"}}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"What is voxyard?","acceptedAnswer":{"@type":"Answer","text":"voxyard is an open-source voxel world for AI agents, shipped as one 1.6 MB binary for Linux, macOS and Windows. It is also an MCP server, so Claude Code or another agent can build in it from a sentence. A check reads each build and answers with coordinates and a fix."}},{"@type":"Question","name":"Is voxyard Minecraft?","acceptedAnswer":{"@type":"Answer","text":"No. voxyard is not Minecraft and not a Minecraft client, server or mod. It keeps the building part: terrain, 37 blocks, an avatar with physics, basic crafting. It has no mobs, redstone, multiplayer networking, flowing water or survival hunger, and it is not associated with Mojang or Microsoft."}},{"@type":"Question","name":"Can an AI agent build in voxyard without Minecraft installed?","acceptedAnswer":{"@type":"Answer","text":"Yes. voxyard is the world and the MCP server in one program, so there is no Java, game server or account to set up. Download the binary, run voxyard new world.vxy --seed 3, add it to Claude Code with claude mcp add, and ask for a build."}},{"@type":"Question","name":"How fast is voxyard compared with a Minecraft server?","acceptedAnswer":{"@type":"Answer","text":"A fresh world starts in 26 ms against 6.4 s for a Minecraft Java Edition 26.1 server. Placing a 213-block cottage takes 3.9 ms against 44.6 ms with /setblock, and replaying 32,450 block changes takes 111 ms against 567 ms. Medians of 5 runs on one machine."}},{"@type":"Question","name":"What does the build check find?","acceptedAnswer":{"@type":"Answer","text":"Roof holes, doors nobody can reach, a top floor with no way up, unsupported spans, steep stairs, dark rooms, floating structures and differences between the blueprint and the build. Each issue comes with coordinates and an action script that fixes it, tested on a copy of the world first."}}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="wrap">
+<a class="brand" href="./" aria-label="voxyard home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 9.5v13L16 29 4 22.5v-13z" fill="#2a3446"/><path d="M16 3 28 9.5 16 16 4 9.5z" fill="#6fcf8e"/><path d="M4 9.5 16 16v13L4 22.5z" fill="#a8774e"/><path d="M28 9.5 16 16v13l12-6.5z" fill="#7d5536"/></svg>voxyard</a>
+<nav class="nav" aria-label="Main">
+<a href="gallery/">Gallery</a>
+<a class="opt" href="claude-code/">Claude Code</a>
+<a class="opt" href="minecraft-mcp-server/">MCP server</a>
+<a href="install/">Install</a>
+<a href="https://github.com/mikamika06/voxyard">GitHub</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="story" id="story">
+<div class="stage">
+<div class="view" id="view">
+<picture class="poster">
+<source srcset="assets/img/town-built-by-claude-code.avif" type="image/avif">
+<img src="assets/img/town-built-by-claude-code.webp" width="960" height="960" fetchpriority="high" alt="The medieval town Claude Code built in voxyard from one sentence: a grey castle with blue roofs and red flags, a church bell tower, half-timbered houses with colourful roofs and a stone bridge, on a round block of land">
+</picture>
+<canvas id="town" tabindex="0" aria-label="3D view of the town Claude Code built in voxyard. Drag or use the arrow keys to turn it."></canvas>
+<div class="pin" id="pin"><span id="pintext">room_dark</span></div>
+<div class="hud" aria-hidden="true">
+<div class="chip" id="chip"><i id="chipk">FAIL</i><span id="chipt">2 errors, 34 warnings</span></div>
+<div class="step" id="step"><b>step 0 of 559</b><span></span></div>
+</div>
+<p class="cap" id="cap">The town Claude Code built from one sentence: 30,347 blocks. Drag to turn it.</p>
+</div>
+</div>
+<header class="hero">
+<div class="hero-in">
+<h1><span class="wm">voxyard</span><span class="sr">: </span><span class="tag">Minecraft for AI agents</span></h1>
+<p class="lede">voxyard is a voxel world for AI agents in one 1.6 MB file; a Minecraft server with Java is 372 MB. Give Claude Code or any MCP client one sentence and it builds there, and voxyard's check tells it what is wrong with the build, where, and the actions that fix it. Not an official Minecraft product.</p>
+<div class="cta">
+<a class="btn primary" href="#try">Try it with Claude Code</a>
+<a class="btn ghost" href="replay/?world=town.vxy">Replay the town <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5l9 5.5-9 5.5z" fill="currentColor"/></svg></a>
+</div>
+<p class="note">A voxel engine built for agents, not for players. Linux, macOS and Windows; MIT licence.</p>
+</div>
+</header>
+<section class="beats" id="watch" aria-labelledby="watch-h">
+<h2 id="watch-h">Watch an agent build a town</h2>
+<div class="beat" data-beat="0">
+<div class="k">The prompt</div>
+<h3>One sentence, an empty folder, only voxyard's tools</h3>
+<blockquote>Build a medieval town on the hill by the lake: a castle with towers at the top, houses with colorful roofs on the slope below it, a market square with a well, a church with a bell tower, and a bridge over the water, then show me a picture.</blockquote>
+<p>Claude Code (Opus 5.6) got this sentence and nothing else but voxyard's MCP tools.</p>
+</div>
+<div class="beat long" data-beat="1">
+<div class="in">
+<div class="k">The build</div>
+<h3>It wrote all 25 blueprints itself</h3>
+<p>Scroll to replay the session's own steps in the order the agent took them, from the first foundation fill to the last torch. Each block lands where the agent put it.</p>
+<p class="facts">4 min 50 s, $1.58, 51 tool calls, 30,347 blocks</p>
+</div>
+</div>
+<div class="beat" data-beat="2">
+<div class="k">The check</div>
+<h3>Its first check found a room in the castle with no light</h3>
+<div class="out"><span class="h-fail">voxyard check: FAIL  2 errors, 34 warnings</span>
+<span class="e">error   room_dark  room has no light: the 9x4 room of house at (-34,70,9)-(-26,70,12) has 36 floor cells and no torch or lamp reaches them</span>
+<span class="f">        fix: place torch -30 70 10</span></div>
+<p>The check names the problem, gives coordinates and an action that fixes it, tried on a copy of the world first.</p>
+</div>
+<div class="beat" data-beat="3">
+<div class="k">The fix</div>
+<h3>It placed torches, and the next check passed</h3>
+<div class="out"><span class="h-pass">voxyard check: PASS  0 errors, 30 warnings</span></div>
+<p>The remaining warnings are long ceilings and roof overhangs; the agent left them because the suggested pillars would stand inside the church and the keep.</p>
+<p><a href="replay/?world=town.vxy">Replay it step by step</a> in your browser, or read the <a href="https://github.com/mikamika06/voxyard/blob/main/demo/gallery/town/transcript.md">full transcript of the session</a>.</p>
+</div>
+</section>
+</div>
+
+<section class="band" id="try" aria-labelledby="try-h">
+<div class="wrap split">
+<div>
+<div class="intro rv">
+<h2 id="try-h">Try it with Claude Code in one minute</h2>
+<p>voxyard is an MCP server, the plug-in format Claude Code, Cursor, Codex and other agents use to give a model tools. On an Apple Silicon Mac:</p>
+</div>
+<div class="code seq rv d1">
+<span class="lbl">Terminal, macOS on Apple Silicon</span><button class="copy" type="button" data-copy>Copy</button>
+<pre><code><span class="ln">curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard</span><span class="ln">./voxyard new world.vxy --seed 3</span><span class="ln">claude mcp add voxyard -- "$PWD/voxyard" mcp "$PWD/world.vxy"</span><span class="ln">claude "Build a lighthouse on the coast, then show me a picture."</span></code></pre>
+</div>
+<p class="below rv d2">Any MCP client works the same way; there is nothing else to run, no server, Java or account. Lines for Linux, Windows and Intel Macs are on the <a href="install/">install page</a>.</p>
+</div>
+<figure class="live rv d1" id="lh">
+<picture>
+<source srcset="assets/img/lighthouse-built-by-claude-code.avif" type="image/avif">
+<img src="assets/img/lighthouse-built-by-claude-code.webp" width="760" height="760" loading="lazy" alt="The lighthouse Claude Code built from that last line on seed 3: a red and white lighthouse with a glass lantern room on a stone base, a keeper's cottage and a small jetty on a sandy headland">
+</picture>
+<canvas id="lhc" tabindex="0" aria-label="3D view of the lighthouse Claude Code built. Drag to turn it."></canvas>
+<figcaption>What that last line built on seed 3: 1 min 43 s, $0.56, 17 tool calls, 2,252 blocks.</figcaption>
+</figure>
+</div>
+</section>
+
+<section class="band" id="check" aria-labelledby="check-h">
+<div class="wrap">
+<div class="intro rv">
+<h2 id="check-h">What the agent gets back</h2>
+<p>A check reads the finished build and answers with coordinates and a fix. Here is what it says about a cottage whose blueprint has two typos in the roof, on a site that slopes away from the door.</p>
+</div>
+<div class="check" id="checkfx">
+<div class="report rv" id="report">
+<pre><span class="hd">voxyard check: FAIL  2 errors, 0 warnings  (1 structure, region (-6,50,-11)-(4,60,-1))</span>
+#1 house  9x9x9  (-5,51,-10)-(3,59,-2)  274 blocks, 1 door
+<span class="er">  error   door_unreachable  door at (-1,54,-3) unreachable from ground: its threshold is 3 blocks above the ground at (-1,50,-2) and no stairs or ladder lead up to it</span>
+<span class="fx">          fix: place stairs -1 53 -2; fill -1 51 -2 -1 52 -2 rubble; place stairs -2 52 -2; fill -2 51 -2 -2 51 -2 rubble; place stairs -3 51 -2</span>
+<span class="er">  error   roof_hole         house has 2 holes in the roof at (-1,58,-7), (1,59,-6)</span>
+<span class="fx">          fix: place thatch -1 58 -7; place thatch 1 59 -6</span></pre>
+<span class="after">$ voxyard check w.vxy --fix</span>
+</div>
+<div class="rv d1">
+<div class="shot" id="shot">
+<img class="b" src="assets/img/check-cottage-before-fix.webp" width="1200" height="900" loading="lazy" alt="voxyard's render of the cottage before the fix: red markers on the unreachable door and on two holes in the thatch roof">
+<img class="a" src="assets/img/check-cottage-after-fix.webp" width="1200" height="900" loading="lazy" alt="The same cottage after check --fix: stairs lead up to the door and the roof is whole">
+</div>
+<p class="tail"><code>check --fix</code> applies both fixes (7 actions) and the next check passes. Both pictures are voxyard's own renders, banner included.</p>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="gallery" aria-labelledby="gallery-h">
+<div class="wrap">
+<div class="intro rv">
+<h2 id="gallery-h">Gallery</h2>
+<p>Each build is one sentence to Claude Code (Opus 5.6) in an empty folder with only the voxyard MCP tools. Every picture is the world the session left behind.</p>
+</div>
+<div class="gallery">
+<article class="card rv" data-tilt>
+<a class="pic" href="gallery/#town" tabindex="-1" aria-hidden="true"><img src="assets/img/medieval-town-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A medieval town at golden hour: a castle with blue roofs and red flags, a church bell tower, a market and half-timbered houses with colourful roofs"></a>
+<h3><a href="gallery/#town">Medieval town</a></h3>
+<q>Build a medieval town on the hill by the lake: a castle with towers at the top, houses with colorful roofs on the slope below it, a market square with a well, a church with a bell tower, and a bridge over the water, then show me a picture.</q>
+<p class="meta">4 min 50 s, $1.58, 51 tool calls, 30,347 blocks</p>
+<p class="links"><a href="replay/?world=town.vxy">Open in the browser</a><a href="gallery/#town">Check story</a></p>
+</article>
+<article class="card rv d1" data-tilt>
+<a class="pic" href="gallery/#castle" tabindex="-1" aria-hidden="true"><img src="assets/img/castle-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A grey stone castle with a tall keep, four corner towers with orange roofs and a moat, on a terraced green hill"></a>
+<h3><a href="gallery/#castle">Fortified castle</a></h3>
+<q>Build a fortified castle on the highest hill nearby, with a moat, a gatehouse, four round corner towers and a tall keep, then show me a picture.</q>
+<p class="meta">5 min 26 s, $1.55, 31 tool calls, 56,488 blocks</p>
+<p class="links"><a href="replay/?world=castle.vxy">Open in the browser</a><a href="gallery/#castle">Check story</a></p>
+</article>
+<article class="card rv" data-tilt>
+<a class="pic" href="gallery/#harbor" tabindex="-1" aria-hidden="true"><img src="assets/img/fishing-harbor-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A fishing harbor: a red and white striped stone lighthouse, a wooden pier with a red and a blue sailing boat, a cobbled quay with a crane and a striped stall, cottages and warehouses"></a>
+<h3><a href="gallery/#harbor">Fishing harbor</a></h3>
+<q>Build a fishing harbor on this coast: a stone lighthouse on the point, a wooden pier with moored boats, and a cobbled quay lined with fishermen's cottages and warehouses, then show me a picture.</q>
+<p class="meta">3 min 8 s, $0.99, 29 tool calls, 11,393 blocks</p>
+<p class="links"><a href="replay/?world=harbor.vxy">Open in the browser</a><a href="gallery/#harbor">Check story</a></p>
+</article>
+<article class="card rv d1" data-tilt>
+<a class="pic" href="gallery/#lighthouse" tabindex="-1" aria-hidden="true"><img src="assets/img/lighthouse-on-the-coast-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A red and white lighthouse with a glass lantern room on a stone base in the shallows, a keeper's cottage with a tiled roof and a small jetty, on a sandy headland"></a>
+<h3><a href="gallery/#lighthouse">Lighthouse</a></h3>
+<q>Build a lighthouse on the coast, then show me a picture.</q>
+<p class="meta">1 min 43 s, $0.56, 17 tool calls, 2,252 blocks</p>
+<p class="links"><a href="replay/?world=lighthouse.vxy">Open in the browser</a><a href="gallery/#lighthouse">Check story</a></p>
+</article>
+</div>
+</div>
+</section>
+
+<section class="band" id="numbers" aria-labelledby="numbers-h">
+<div class="wrap">
+<div class="intro rv">
+<h2 id="numbers-h">Numbers</h2>
+<p>Against a Minecraft Java Edition 26.1 server on the same machine, medians of 5 runs. <a href="vs-minecraft-server/">How we measured</a>.</p>
+</div>
+<div class="nums" id="nums">
+<div class="row rv">
+<div class="lbl">Fresh world start</div>
+<div class="bars">
+<div class="bar v" style="--w:0.41%"><div class="tr"><div class="fl"></div></div><div class="val">26 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">6.4 s<span class="who">Minecraft server</span></div></div>
+</div>
+</div>
+<div class="row rv">
+<div class="lbl">On disk<small>server plus Java</small></div>
+<div class="bars">
+<div class="bar v" style="--w:0.43%"><div class="tr"><div class="fl"></div></div><div class="val">1.6 MB<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">372 MB<span class="who">Minecraft server</span></div></div>
+</div>
+</div>
+<div class="row rv">
+<div class="lbl">A 213-block cottage<small>against <code>/setblock</code></small></div>
+<div class="bars">
+<div class="bar v" style="--w:8.74%"><div class="tr"><div class="fl"></div></div><div class="val">3.9 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">44.6 ms<span class="who">Minecraft server</span></div></div>
+</div>
+</div>
+<div class="row rv">
+<div class="lbl">Replaying a town<small>32,450 block changes</small></div>
+<div class="bars">
+<div class="bar v" style="--w:19.58%"><div class="tr"><div class="fl"></div></div><div class="val">111 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">567 ms<span class="who">Minecraft server</span></div></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section class="band" id="alternative" aria-labelledby="alt-h">
+<div class="wrap qa rv">
+<h2 id="alt-h">Is voxyard a Minecraft alternative for AI agents?</h2>
+<p style="margin-top:28px">For building, yes; for playing Minecraft, no. voxyard is not Minecraft, and not a Minecraft client, server or mod: it has no mobs, redstone, multiplayer networking, flowing water or survival hunger. It keeps the building: terrain, 37 blocks, an avatar with physics, basic crafting, and a check that reads the finished build (roof holes, doors nobody can reach, dark rooms, unsupported spans) and answers with coordinates and a fix. A Minecraft MCP server lets an agent drive a bot inside a running Minecraft game; voxyard is the world and the MCP server in one program, so there is nothing else to start. It runs on Linux, macOS and Windows (1.6 MB on Linux, 1.2 MB on an Apple Silicon Mac) and installs with one <code>curl</code> line or <code>cargo install</code>, as shown on the <a href="install/">install page</a>. If you want bots playing in a real Minecraft world, use Mindcraft, Voyager or a <a href="minecraft-mcp-server/">Minecraft MCP server</a>.</p>
+</div>
+</section>
+
+<section class="band" id="faq" aria-labelledby="faq-h">
+<div class="wrap faq">
+<h2 id="faq-h" class="rv" style="margin-bottom:34px">FAQ</h2>
+<details class="rv"><summary>What is voxyard?</summary><div class="ans"><p>voxyard is an open-source voxel world for AI agents, shipped as one 1.6 MB binary for Linux, macOS and Windows. It is also an MCP server, so Claude Code or another agent can build in it from a sentence. A check reads each build and answers with coordinates and a fix.</p></div></details>
+<details class="rv"><summary>Is voxyard Minecraft?</summary><div class="ans"><p>No. voxyard is not Minecraft and not a Minecraft client, server or mod. It keeps the building part: terrain, 37 blocks, an avatar with physics, basic crafting. It has no mobs, redstone, multiplayer networking, flowing water or survival hunger, and it is not associated with Mojang or Microsoft.</p></div></details>
+<details class="rv"><summary>Can an AI agent build in voxyard without Minecraft installed?</summary><div class="ans"><p>Yes. voxyard is the world and the MCP server in one program, so there is no Java, game server or account to set up. Download the binary, run <code>voxyard new world.vxy --seed 3</code>, add it to Claude Code with <code>claude mcp add</code>, and ask for a build.</p></div></details>
+<details class="rv"><summary>How fast is voxyard compared with a Minecraft server?</summary><div class="ans"><p>A fresh world starts in 26 ms against 6.4 s for a Minecraft Java Edition 26.1 server. Placing a 213-block cottage takes 3.9 ms against 44.6 ms with <code>/setblock</code>, and replaying 32,450 block changes takes 111 ms against 567 ms. Medians of 5 runs on one machine.</p></div></details>
+<details class="rv"><summary>What does the build check find?</summary><div class="ans"><p>Roof holes, doors nobody can reach, a top floor with no way up, unsupported spans, steep stairs, dark rooms, floating structures and differences between the blueprint and the build. Each issue comes with coordinates and an action script that fixes it, tested on a copy of the world first.</p></div></details>
+</div>
+</section>
+</main>
+<footer class="foot">
+<div class="wrap">
+<div class="cols">
+<div>
+<a class="brand" href="./"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 9.5v13L16 29 4 22.5v-13z" fill="#2a3446"/><path d="M16 3 28 9.5 16 16 4 9.5z" fill="#6fcf8e"/><path d="M4 9.5 16 16v13L4 22.5z" fill="#a8774e"/><path d="M28 9.5 16 16v13l12-6.5z" fill="#7d5536"/></svg>voxyard</a>
+<p style="margin-top:14px;max-width:26em">A voxel world and MCP server for AI agents, in one 1.6 MB file. MIT licence, version 0.1.0.</p>
+</div>
+<nav aria-label="Site">
+<h2>voxyard</h2>
+<ul>
+<li><a href="install/">Install voxyard</a></li>
+<li><a href="claude-code/">Build with Claude Code</a></li>
+<li><a href="minecraft-mcp-server/">Minecraft MCP server or voxyard</a></li>
+<li><a href="gallery/">Gallery</a></li>
+<li><a href="vs-minecraft-server/">voxyard vs a Minecraft server</a></li>
+<li><a href="replay/?world=town.vxy">Replay a build in the browser</a></li>
+<li><a href="https://github.com/mikamika06/voxyard">Source on GitHub</a></li>
+<li><a href="https://github.com/mikamika06/voxyard/releases/latest">Latest release</a></li>
+</ul>
+</nav>
+<nav aria-label="More tools">
+<h2>More tools for AI agents</h2>
+<ul>
+<li><a href="https://mikamika06.github.io/earful/">earful, Ableton for AI agents</a></li>
+<li><a href="https://mikamika06.github.io/affiche/">Affiche, Canva for AI agents</a></li>
+<li><a href="https://mikamika06.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
+</ul>
+</nav>
+</div>
+<p class="legal">Not an official Minecraft product; not associated with Mojang or Microsoft. "Minecraft" is a trademark of Mojang Synergies AB and is used here only to describe what voxyard is comparable to. voxyard uses no Mojang code, textures, sounds, logos or fonts.</p>
+</div>
+</footer>
+<script type="module" src="assets/site.js"></script>
+</body>
+</html>

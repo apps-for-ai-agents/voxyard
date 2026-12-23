@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>document.documentElement.className="js";setTimeout(function(){if(!window.__site)document.documentElement.className=""},3000)</script>
+<title>voxyard vs a Minecraft server: 26 ms start, 1.6 MB</title>
+<meta name="description" content="A fresh world in 26 ms against 6.4 s, 1.6 MB against 372 MB, a 213-block cottage in 3.9 ms against 44.6 ms. Setup, method and what is not comparable.">
+<link rel="canonical" href="https://mikamika06.github.io/voxyard/vs-minecraft-server/">
+<meta name="theme-color" content="#0a0f18">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="voxyard">
+<meta property="og:title" content="voxyard vs a Minecraft server, measured">
+<meta property="og:description" content="26 ms vs 6.4 s to start, 1.6 MB vs 372 MB on disk, 3.9 ms vs 44.6 ms for a 213-block cottage. Method included.">
+<meta property="og:url" content="https://mikamika06.github.io/voxyard/vs-minecraft-server/">
+<meta property="og:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="voxyard: a voxel town built by Claude Code">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="voxyard vs a Minecraft server, measured">
+<meta name="twitter:description" content="26 ms vs 6.4 s to start, 1.6 MB vs 372 MB on disk, 3.9 ms vs 44.6 ms for a 213-block cottage. Method included.">
+<meta name="twitter:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
+<meta name="twitter:image:alt" content="voxyard: a voxel town built by Claude Code">
+<link rel="icon" href="/voxyard/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/site.css">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"voxyard","item":"https://mikamika06.github.io/voxyard/"},{"@type":"ListItem","position":2,"name":"voxyard vs a Minecraft server","item":"https://mikamika06.github.io/voxyard/vs-minecraft-server/"}]}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Is voxyard faster than Minecraft?","acceptedAnswer":{"@type":"Answer","text":"For the same list of block placements, yes: about 5 times on the town replay, 11 times on the cottage at 20 ticks per second and 1.7 times on the cottage under /tick sprint. A Minecraft tick does far more (mobs, fluids, redstone, lighting, networking), so this is not a game-for-game comparison."}},{"@type":"Question","name":"How big is a Minecraft server?","acceptedAnswer":{"@type":"Answer","text":"In our measurement the Java Edition 26.1 server jar with its unpacked libraries was 127,674,922 bytes and the Java runtime 244,696,749 bytes, 372,371,671 bytes together. voxyard is 1,557,320 bytes."}}]}
+</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top">
+<div class="wrap">
+<a class="brand" href="../" aria-label="voxyard home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 9.5v13L16 29 4 22.5v-13z" fill="#2a3446"/><path d="M16 3 28 9.5 16 16 4 9.5z" fill="#6fcf8e"/><path d="M4 9.5 16 16v13L4 22.5z" fill="#a8774e"/><path d="M28 9.5 16 16v13l12-6.5z" fill="#7d5536"/></svg>voxyard</a>
+<nav class="nav" aria-label="Main">
+<a href="../gallery/">Gallery</a>
+<a class="opt" href="../claude-code/">Claude Code</a>
+<a class="opt" href="../minecraft-mcp-server/">MCP server</a>
+<a href="../install/">Install</a>
+<a href="https://github.com/mikamika06/voxyard">GitHub</a>
+</nav>
+</div>
+</header>
+<main id="main">
+<div class="page-head">
+<div class="wrap">
+<p class="crumb"><a href="../">voxyard</a> / voxyard vs a Minecraft server</p>
+<h1 class="rv">voxyard against a Minecraft server, measured</h1>
+<p class="lede rv d1">We measured voxyard against a Minecraft Java Edition 26.1 server on the same machine, medians of 5 runs. A fresh world starts in 26 ms against 6.4 s, the program is 1.6 MB against 372 MB for the server and Java, and for the same list of blocks voxyard is about 5 times faster on a town and 11 times on a cottage.</p>
+</div>
+</div>
+<div class="wrap doc">
+<section aria-labelledby="glance-h">
+<h2 id="glance-h" class="rv">At a glance</h2>
+<div class="nums" id="nums" style="margin-bottom:10px">
+<div class="row rv"><div class="lbl">Fresh world start</div><div class="bars">
+<div class="bar v" style="--w:0.41%"><div class="tr"><div class="fl"></div></div><div class="val">26 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">6.4 s<span class="who">Minecraft server</span></div></div></div></div>
+<div class="row rv"><div class="lbl">On disk<small>server plus Java</small></div><div class="bars">
+<div class="bar v" style="--w:0.43%"><div class="tr"><div class="fl"></div></div><div class="val">1.6 MB<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">372 MB<span class="who">Minecraft server</span></div></div></div></div>
+<div class="row rv"><div class="lbl">A 213-block cottage<small>against <code>/setblock</code></small></div><div class="bars">
+<div class="bar v" style="--w:8.74%"><div class="tr"><div class="fl"></div></div><div class="val">3.9 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">44.6 ms<span class="who">Minecraft server</span></div></div></div></div>
+<div class="row rv"><div class="lbl">Replaying a town<small>32,450 block changes</small></div><div class="bars">
+<div class="bar v" style="--w:19.58%"><div class="tr"><div class="fl"></div></div><div class="val">111 ms<span class="who">voxyard</span></div></div>
+<div class="bar m" style="--w:100%"><div class="tr"><div class="fl"></div></div><div class="val">567 ms<span class="who">Minecraft server</span></div></div></div></div>
+</div>
+</section>
+<section aria-labelledby="setup-h">
+<h2 id="setup-h" class="rv">Setup</h2>
+<ul class="rv">
+<li>server: Minecraft Java Edition server 26.1 from Mojang's download, run by OpenJDK 25.0.5 with a 4 GB heap, flat world, creative, view distance 6, no network compression, command feedback, command logging and mob spawning off;</li>
+<li>client: Mineflayer 4.39.1 with mineflayer-pathfinder 2.4.5 on Node 22.24.0, on the same machine over loopback;</li>
+<li>voxyard 0.1.0, release build for x86_64 Linux (glibc, 1,459,040 bytes; the static musl binary shipped in releases is 1,557,320 bytes);</li>
+<li>machine: a shared AMD EPYC 7B13 Linux machine (128 logical CPUs, load average 5 to 12 during the runs);</li>
+<li>every figure is the median of 5 runs with the range in brackets, after one discarded warm-up run. A Minecraft time runs from the first action the bot sends until the last block is confirmed back to it.</li>
+</ul>
+</section>
+<section aria-labelledby="cottage-h">
+<h2 id="cottage-h" class="rv">Cottage, 213 blocks</h2>
+<p class="rv">The blueprint is <code>demo/cottage.json</code>. A door is one placement that fills two blocks, hence 212 placements for 213 blocks.</p>
+<div class="tblwrap rv"><table class="tbl"><thead><tr><th scope="col">How the blocks are placed</th><th scope="col">20 ticks/s</th><th scope="col"><code>/tick sprint</code></th></tr></thead><tbody>
+<tr><td>Minecraft, <code>bot.placeBlock</code>, one block at a time</td><td class="num">132.1 s (131.9 to 138.0)</td><td class="num">131.7 s (131.7 to 131.8)</td></tr>
+<tr><td>Minecraft, one <code>/setblock</code> per block</td><td class="num">44.6 ms (37.4 to 57.5)</td><td class="num">6.6 ms (5.9 to 10.8)</td></tr>
+<tr><td>Minecraft, <code>/fill</code> by rows</td><td class="num">46.6 ms (10.2 to 52.7)</td><td class="num">4.9 ms (4.3 to 7.4)</td></tr>
+<tr><td>voxyard CLI, one <code>build</code> action</td><td class="num">3.9 ms (3.2 to 4.4)</td><td class="num"></td></tr>
+<tr><td>voxyard CLI, 212 <code>place</code> actions in one script</td><td class="num">3.9 ms (3.7 to 5.4)</td><td class="num"></td></tr>
+<tr><td>voxyard CLI, 212 <code>place</code> actions, one process per action</td><td class="num">704 ms (697 to 721)</td><td class="num"></td></tr>
+</tbody></table></div>
+<p class="rv">Walking in through the door afterwards adds 4.6 s on the server, where the bot walks in real time. voxyard does the build and the walk in 3.2 ms (3.1 to 3.4) through the CLI.</p>
+</section>
+<section aria-labelledby="town-h">
+<h2 id="town-h" class="rv">Town replay, 32,450 block changes</h2>
+<p class="rv"><code>bench/minecraft/town.vxy.gz</code> is a voxyard world in which Claude built a castle, houses, a market, a church and a bridge. The replay is all 32,450 recorded block changes in order, one <code>/setblock</code> or one single-cell <code>fill</code> each. Both sides get the same list; doors and ladders become planks, water becomes glass and gravel becomes rubble, so nothing flows, falls or needs support. The harness checks the final state on both sides.</p>
+<div class="tblwrap rv"><table class="tbl"><thead><tr><th scope="col">Replay</th><th scope="col">Time</th></tr></thead><tbody>
+<tr><td>Minecraft, <code>/setblock</code>, 20 ticks/s</td><td class="num">567 ms (548 to 586)</td></tr>
+<tr><td>Minecraft, <code>/setblock</code>, <code>/tick sprint</code></td><td class="num">560 ms (552 to 577)</td></tr>
+<tr><td>voxyard CLI, one process</td><td class="num">111 ms (106 to 117)</td></tr>
+</tbody></table></div>
+</section>
+<section aria-labelledby="size-h">
+<h2 id="size-h" class="rv">Start and size</h2>
+<div class="tblwrap rv"><table class="tbl"><thead><tr><th scope="col"></th><th scope="col">Minecraft</th><th scope="col">voxyard</th></tr></thead><tbody>
+<tr><td>Start on a fresh world</td><td class="num">6.36 s (6.25 to 6.46) to <code>Done</code></td><td class="num">26 ms (25 to 27) for <code>new</code> and <code>observe</code></td></tr>
+<tr><td>Start on an existing world</td><td class="num">6.27 s (6.10 to 8.25) to <code>Done</code></td><td class="num"></td></tr>
+<tr><td>Server jar, unpacked libraries and versions</td><td class="num">127,674,922 bytes</td><td class="num"></td></tr>
+<tr><td>Java runtime</td><td class="num">244,696,749 bytes</td><td class="num"></td></tr>
+<tr><td>Total on disk</td><td class="num">372,371,671 bytes for the server and Java</td><td class="num">1,557,320 bytes</td></tr>
+</tbody></table></div>
+<p class="rv">The server start is measured with its libraries already unpacked. Sizes are <code>du -sbL</code>.</p>
+</section>
+<section aria-labelledby="fair-h">
+<h2 id="fair-h" class="rv">What is comparable and what is not</h2>
+<ul class="rv">
+<li>The command rows are the closest pair: a list of blocks goes in, a world comes out. There voxyard is about 5 times faster on the town, 11 times on the cottage at 20 ticks/s and 1.7 times on the cottage under sprint.</li>
+<li>The <code>bot.placeBlock</code> row is what a bot without operator rights has to do, and most of it is the client: Mineflayer turns its head before each placement, then waits for the server's block update. The harness also lets the bot fly in creative above the layer it is building, because a walking bot gets shut in by its own walls. A bot tuned to skip the head turn would be faster.</li>
+<li>A Minecraft tick does far more than a voxyard tick: mobs, fluids, redstone, random block ticks, lighting and networking.</li>
+<li>The bot waits for the server's block updates; voxyard has no network, and its CLI times include starting the process and loading and saving the world file.</li>
+</ul>
+</section>
+<section aria-labelledby="run-h">
+<h2 id="run-h" class="rv">Run it yourself</h2>
+<p class="rv">From the repository root; raw records go to <code>bench/minecraft/out/</code> as <code>runs.jsonl</code> and <code>summary.json</code>. The full method is in <a href="https://github.com/mikamika06/voxyard/blob/main/DESIGN.md#speed-measured-against-minecraft">DESIGN.md</a>.</p>
+<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">EULA=true bench/minecraft/run.sh vanilla</span><span class="ln">bench/minecraft/run.sh voxyard</span><span class="ln">bench/minecraft/run.sh footprint</span></code></pre></div>
+</section>
+
+<section aria-labelledby="faq-h"><div class="faq"><h2 id="faq-h" class="rv" style="margin-bottom:30px">FAQ</h2>
+<details class="rv"><summary>Is voxyard faster than Minecraft?</summary><div class="ans"><p>For the same list of block placements, yes: about 5 times on the town replay, 11 times on the cottage at 20 ticks per second and 1.7 times on the cottage under <code>/tick sprint</code>. A Minecraft tick does far more (mobs, fluids, redstone, lighting, networking), so this is not a game-for-game comparison.</p></div></details>
+<details class="rv"><summary>How big is a Minecraft server?</summary><div class="ans"><p>In our measurement the Java Edition 26.1 server jar with its unpacked libraries was 127,674,922 bytes and the Java runtime 244,696,749 bytes, 372,371,671 bytes together. voxyard is 1,557,320 bytes.</p></div></details>
+</div></section>
+</div>
+</main>
+<footer class="foot">
+<div class="wrap">
+<div class="cols">
+<div>
+<a class="brand" href="../"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 9.5v13L16 29 4 22.5v-13z" fill="#2a3446"/><path d="M16 3 28 9.5 16 16 4 9.5z" fill="#6fcf8e"/><path d="M4 9.5 16 16v13L4 22.5z" fill="#a8774e"/><path d="M28 9.5 16 16v13l12-6.5z" fill="#7d5536"/></svg>voxyard</a>
+<p style="margin-top:14px;max-width:26em">A voxel world and MCP server for AI agents, in one 1.6 MB file. MIT licence, version 0.1.0.</p>
+</div>
+<nav aria-label="Site">
+<h2>voxyard</h2>
+<ul>
+<li><a href="../install/">Install voxyard</a></li>
+<li><a href="../claude-code/">Build with Claude Code</a></li>
+<li><a href="../minecraft-mcp-server/">Minecraft MCP server or voxyard</a></li>
+<li><a href="../gallery/">Gallery</a></li>
+<li><a href="../vs-minecraft-server/">voxyard vs a Minecraft server</a></li>
+<li><a href="../replay/?world=town.vxy">Replay a build in the browser</a></li>
+<li><a href="https://github.com/mikamika06/voxyard">Source on GitHub</a></li>
+<li><a href="https://github.com/mikamika06/voxyard/releases/latest">Latest release</a></li>
+</ul>
+</nav>
+<nav aria-label="More tools">
+<h2>More tools for AI agents</h2>
+<ul>
+<li><a href="https://mikamika06.github.io/earful/">earful, Ableton for AI agents</a></li>
+<li><a href="https://mikamika06.github.io/affiche/">Affiche, Canva for AI agents</a></li>
+<li><a href="https://mikamika06.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
+</ul>
+</nav>
+</div>
+<p class="legal">Not an official Minecraft product; not associated with Mojang or Microsoft. "Minecraft" is a trademark of Mojang Synergies AB and is used here only to describe what voxyard is comparable to. voxyard uses no Mojang code, textures, sounds, logos or fonts.</p>
+</div>
+</footer>
+<script type="module" src="../assets/site.js"></script>
+</body>
+</html>
