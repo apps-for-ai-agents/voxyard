@@ -3,3 +3,6 @@ target/
 /out/
 demo/out/
 __pycache__/
+bench/minecraft/node_modules/
+bench/minecraft/.work/
+bench/minecraft/out/
