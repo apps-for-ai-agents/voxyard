@@ -1213,8 +1213,12 @@ void main() {
     }
     api.check = r;
     checkIssues = r ? r.issues : [];
-    buildMarkers(checkIssues);
+    buildMarkers(shownIssues());
     renderCheck(r);
+  }
+
+  function shownIssues() {
+    return detailsOpen ? checkIssues : checkIssues.filter((is) => is.severity === "error");
   }
 
   function summary(r) {
@@ -1257,7 +1261,7 @@ void main() {
     ui.issues.innerHTML = rows.length ? "<ul>" + rows.join("") + "</ul>" : "";
     ui.issues.classList.toggle("on", detailsOpen && rows.length > 0);
     const seen = new Set();
-    for (const is of r.issues) {
+    for (const is of shownIssues()) {
       const key = is.kind + ":" + (is.kind === "roof_hole" ? "" : is.at.join(","));
       if (seen.has(key) || tagEls.length >= 4) continue;
       seen.add(key);
@@ -1595,7 +1599,8 @@ void main() {
     });
     ui.check.addEventListener("click", () => {
       detailsOpen = !detailsOpen;
-      ui.issues.classList.toggle("on", detailsOpen && ui.issues.innerHTML !== "");
+      buildMarkers(shownIssues());
+      renderCheck(api.check);
     });
     ui.open.addEventListener("click", () => ui.file.click());
     ui.file.addEventListener("change", () => {
