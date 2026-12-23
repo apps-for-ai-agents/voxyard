@@ -814,7 +814,7 @@ void main() {
       if (fits(m)) hi = m;
       else lo = m;
     }
-    cam.dist = hi;
+    cam.dist = hi * (W >= H ? 0.9 : 1);
   }
 
   function lookAt(e, c, up) {

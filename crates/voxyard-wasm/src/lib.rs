@@ -610,8 +610,26 @@ fn land_cell(g: &Grid, p: [i32; 3], b: Block, o: &mut Mesh, t: &mut Mesh) {
     }
 }
 
+fn built_core(w: &World) -> Option<([i32; 3], [i32; 3])> {
+    let (lo, hi) = w.edit_bounds()?;
+    let pts: Vec<[i32; 3]> = w.placed_in(lo, hi).into_iter().filter(|p| !has(w.get(p[0], p[1], p[2]), NATURAL)).collect();
+    if pts.len() < 40 {
+        return None;
+    }
+    let mut a = [0; 3];
+    let mut b = [0; 3];
+    for k in 0..3 {
+        let mut v: Vec<i32> = pts.iter().map(|p| p[k]).collect();
+        v.sort_unstable();
+        let cut = if k == 1 { 0 } else { v.len() / 50 };
+        a[k] = v[cut];
+        b[k] = v[v.len() - 1 - cut];
+    }
+    Some((a, b))
+}
+
 fn focus_box(w: &World, lo: [i32; 3], hi: [i32; 3]) -> [f32; 6] {
-    let (a, b) = match w.placed_bounds().or_else(|| w.edit_bounds()) {
+    let (a, b) = match built_core(w).or_else(|| w.placed_bounds()).or_else(|| w.edit_bounds()) {
         Some(x) => x,
         None => {
             let p = w.agents.first().map(|a| a.block()).unwrap_or_else(|| terrain::spawn_point(w.seed));
