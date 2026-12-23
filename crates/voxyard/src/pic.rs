@@ -2,7 +2,7 @@ use voxyard_core::block::*;
 use voxyard_core::check::{check, Opts, Severity};
 use voxyard_core::terrain::HEIGHT;
 use voxyard_core::World;
-use voxyard_render::{render_png, Banner, Marker, RenderOpts};
+use voxyard_render::{render_png, Banner, Marker, Quality, RenderOpts, Time, View};
 
 pub struct PicOpts {
     pub region: Option<([i32; 3], [i32; 3])>,
@@ -14,6 +14,30 @@ pub struct PicOpts {
     pub checks: bool,
     pub agents: bool,
     pub caption: Option<String>,
+    pub style: Style,
+}
+
+#[derive(Clone, Debug)]
+pub struct Style {
+    pub fit_region: bool,
+    pub center: Option<[f32; 3]>,
+    pub scale: Option<f32>,
+    pub eye: Option<[f32; 3]>,
+    pub look: Option<[f32; 3]>,
+    pub fov: f32,
+    pub banner: bool,
+    pub view: View,
+    pub time: Time,
+    pub quality: Quality,
+    pub samples: u32,
+    pub threads: usize,
+    pub sun: Option<f32>,
+}
+
+impl Default for Style {
+    fn default() -> Self {
+        Style { fit_region: false, center: None, scale: None, eye: None, look: None, fov: 50.0, banner: true, view: View::Diorama, time: Time::Noon, quality: Quality::Fast, samples: 0, threads: 0, sun: None }
+    }
 }
 
 pub fn default_region(w: &World) -> ([i32; 3], [i32; 3]) {
@@ -83,6 +107,33 @@ pub fn render(w: &World, o: &PicOpts) -> (Vec<u8>, String) {
     if let Some(c) = &o.caption {
         banner = Some(Banner { text: c.to_uppercase(), color: [96, 150, 230] });
     }
-    let opts = RenderOpts { lo, hi, width: o.width, height: o.height, yaw_deg: o.yaw, pitch_deg: o.pitch, perspective: o.perspective, markers, banner, agents: o.agents };
+    if !o.style.banner {
+        banner = None;
+    }
+    let st = &o.style;
+    let opts = RenderOpts {
+        lo,
+        hi,
+        width: o.width,
+        height: o.height,
+        yaw_deg: o.yaw,
+        pitch_deg: o.pitch,
+        perspective: o.perspective || st.eye.is_some(),
+        markers,
+        banner,
+        agents: o.agents,
+        fit_region: st.fit_region,
+        center: st.center,
+        scale: st.scale,
+        eye: st.eye,
+        look: st.look,
+        fov_deg: st.fov,
+        view: st.view,
+        time: st.time,
+        quality: st.quality,
+        samples: st.samples,
+        threads: st.threads,
+        sun_yaw: st.sun,
+    };
     (render_png(w, &opts), summary)
 }

@@ -110,3 +110,59 @@ fn edge_cases_do_not_panic() {
     let far = RenderOpts { markers: vec![Marker { pos: [p[0] + 300, 10, p[2] - 300], color: [255, 255, 0], label: Some("FAR AWAY".into()) }], width: 120, height: 90, ..Default::default() };
     assert_eq!(render_rgba(&w, &far).len(), 120 * 90 * 4);
 }
+
+#[test]
+fn fit_region_framing_is_stable_across_steps_and_yaw() {
+    let mut w = World::new(5, Mode::Creative);
+    let p = w.agents[0].block();
+    w.begin_step(0, "base");
+    w.set(p[0] + 2, p[1], p[2], STONE, true);
+    w.end_step();
+    w.begin_step(0, "tower");
+    for y in 0..12 {
+        w.set(p[0] + 2, p[1] + y, p[2] + 2, STONE, true);
+    }
+    w.end_step();
+    let text = voxyard_core::save::save(&w);
+    let mut early = voxyard_core::save::load(&text).unwrap();
+    early.rewind_to(1);
+    let late = voxyard_core::save::load(&text).unwrap();
+    let o = RenderOpts { lo: [p[0] - 8, p[1] - 4, p[2] - 8], hi: [p[0] + 8, p[1] + 14, p[2] + 8], fit_region: true, width: 200, height: 150, banner: Some(Banner { text: "ALL CHECKS PASS".into(), color: [46, 160, 67] }), ..Default::default() };
+    let probe = [p[0] as f32 - 3.0, p[1] as f32, p[2] as f32 + 1.0];
+    let marked = RenderOpts { markers: vec![Marker { pos: [p[0] + 2, p[1] + 12, p[2] + 2], color: [230, 60, 50], label: Some("HOLE".into()) }], banner: Some(Banner { text: "ROOF HOLE X3 - DOOR UNREACHABLE - STAIRS TOO STEEP".into(), color: [200, 48, 40] }), ..o.clone() };
+    assert_eq!(project(&early, &o, probe), project(&late, &marked, probe));
+    let free = RenderOpts { fit_region: false, ..o.clone() };
+    assert_ne!(project(&early, &free, probe), project(&late, &free, probe));
+    let top = [probe[0], probe[1] + 10.0, probe[2]];
+    let span = |yaw: f32| {
+        let oy = RenderOpts { yaw_deg: yaw, ..o.clone() };
+        let a = project(&late, &oy, probe);
+        let b = project(&late, &oy, top);
+        b[1] - a[1]
+    };
+    let s0 = span(0.0);
+    for yaw in [20.0, 45.0, 90.0, 137.0, 300.0] {
+        assert!((span(yaw) - s0).abs() < s0.abs() * 0.01, "yaw {} span {} vs {}", yaw, span(yaw), s0);
+    }
+    let a = render_rgba(&early, &o);
+    let b = render_rgba(&late, &marked);
+    let same = a.chunks_exact(4).zip(b.chunks_exact(4)).filter(|(x, y)| x == y).count();
+    assert!(same * 2 > 200 * 150, "only {} identical pixels", same);
+}
+
+#[test]
+fn explicit_camera_puts_center_mid_image() {
+    let w = world();
+    let p = w.agents[0].block();
+    let c = [p[0] as f32 + 0.5, p[1] as f32, p[2] as f32 + 0.5];
+    let o = RenderOpts { center: Some(c), scale: Some(12.0), width: 200, height: 100, ..Default::default() };
+    let q = project(&w, &o, c);
+    assert!((q[0] - 100.0).abs() < 0.01 && (q[1] - 50.0).abs() < 0.01, "{:?}", q);
+    let up = project(&w, &o, [c[0], c[1] + 1.0, c[2]]);
+    assert!(((q[1] - up[1]) - 12.0 * (30f32).to_radians().cos()).abs() < 0.05, "{:?}", up);
+    let eye = [c[0] + 20.0, c[1] + 10.0, c[2] + 20.0];
+    let po = RenderOpts { eye: Some(eye), look: Some(c), perspective: true, width: 200, height: 100, ..Default::default() };
+    let q = project(&w, &po, c);
+    assert!((q[0] - 100.0).abs() < 0.01 && (q[1] - 50.0).abs() < 0.01, "{:?}", q);
+    assert_eq!(render_png(&w, &po)[..8], *b"\x89PNG\r\n\x1a\n");
+}

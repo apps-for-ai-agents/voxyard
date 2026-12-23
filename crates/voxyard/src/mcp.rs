@@ -241,6 +241,7 @@ fn call(st: &mut State, name: &str, args: &Json) -> Result<Json, String> {
                 checks: args.get("show_issues").and_then(|v| v.as_bool()).unwrap_or(true),
                 agents: true,
                 caption: None,
+                style: pic::Style::default(),
             };
             let (png, summary) = pic::render(&st.world, &opts);
             let mut note = String::new();

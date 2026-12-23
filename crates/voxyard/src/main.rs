@@ -25,7 +25,9 @@ usage:
   voxyard survey <world.vxy> [--agent NAME] [--center X Z] [--size N] [--cell N] [--site WxD] [--json]
   voxyard agents <world.vxy>                                        list agents, where they stand and what they did last
   voxyard check <world.vxy> [--region x1 y1 z1 x2 y2 z2] [--blueprint bp.json --at x y z [--rotate R]] [--max-span N] [--fix] [--json]
-  voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N] [--caption TEXT]
+  voxyard render <world.vxy> <out.png> [--region x1 y1 z1 x2 y2 z2] [--size WxH] [--yaw D] [--pitch D] [--perspective] [--no-checks] [--agents] [--step N] [--caption TEXT] [--no-banner]
+                 [--view diorama|landscape] [--time noon|golden|night] [--quality fast|high] [--samples N] [--threads N] [--sun D]
+                 [--fit content|region] [--center x y z] [--scale PX_PER_BLOCK] [--camera x y z] [--look x y z] [--fov D]
   voxyard export <world.vxy> <x1 y1 z1 x2 y2 z2> [--name NAME]    print placed blocks as a blueprint
   voxyard steps <world.vxy>                                         list recorded build steps
   voxyard mcp [<world.vxy>]                                         MCP server over stdio
@@ -77,10 +79,10 @@ struct Args {
 fn takes(flag: &str) -> usize {
     match flag {
         "--region" => 6,
-        "--at" => 3,
+        "--at" | "--camera" | "--look" => 3,
         "--center" => 2,
         "--cell" | "--site" => 1,
-        "--seed" | "--mode" | "--flat" | "--radius" | "--blueprint" | "--rotate" | "--max-span" | "--size" | "--yaw" | "--pitch" | "--agents-n" | "--ticks" | "--actions" | "--name" | "--agent" | "--step" | "--caption" => 1,
+        "--seed" | "--mode" | "--flat" | "--radius" | "--blueprint" | "--rotate" | "--max-span" | "--size" | "--yaw" | "--pitch" | "--agents-n" | "--ticks" | "--actions" | "--name" | "--agent" | "--step" | "--caption" | "--fit" | "--scale" | "--fov" | "--view" | "--time" | "--quality" | "--samples" | "--threads" | "--sun" => 1,
         "--agents" => 0,
         _ => 0,
     }
@@ -96,6 +98,9 @@ fn parse_args(raw: &[String]) -> Result<Args, String> {
             let mut n = takes(a);
             if a == "--agents" && raw.get(i + 1).map(|v| v.parse::<u32>().is_ok()).unwrap_or(false) {
                 n = 1;
+            }
+            if a == "--center" && raw.get(i + 3).map(|v| v.parse::<f64>().is_ok()).unwrap_or(false) {
+                n = 3;
             }
             if n > 0 && i + n >= raw.len() {
                 return Err(format!("{} needs {} value(s)", a, n));
@@ -135,7 +140,16 @@ impl Args {
             Some(s) => s.parse().map_err(|_| format!("{}: '{}' is not a number", f, s)),
         }
     }
-    fn region(&self) -> Result<Option<([i32; 3], [i32; 3])>, String> {
+    fn vec3(&self, f: &str) -> Result<Option<[f32; 3]>, String> {
+        match self.flags.iter().find(|(k, _)| k == f) {
+            None => Ok(None),
+            Some((_, v)) => {
+                let n: Vec<f32> = v.iter().map(|s| s.trim_matches(|c| c == '(' || c == ')' || c == ',').parse::<f32>().map_err(|_| format!("{}: '{}' is not a number", f, s))).collect::<Result<_, _>>()?;
+                Ok(Some([n[0], n[1], n[2]]))
+            }
+        }
+    }
+        fn region(&self) -> Result<Option<([i32; 3], [i32; 3])>, String> {
         Ok(self.nums("--region")?.map(|v| ([v[0].min(v[3]), v[1].min(v[4]), v[2].min(v[5])], [v[0].max(v[3]), v[1].max(v[4]), v[2].max(v[5])])))
     }
 }
@@ -300,16 +314,46 @@ fn run(cmd: &str, a: &Args) -> Result<ExitCode, String> {
                 }
                 None => (960, 720),
             };
+            let view = match a.val("--view") {
+                None => voxyard_render::View::Diorama,
+                Some(v) => voxyard_render::View::parse(v).ok_or(format!("--view must be diorama or landscape, not '{}'", v))?,
+            };
+            let landscape = view == voxyard_render::View::Landscape;
             let opts = pic::PicOpts {
                 region: a.region()?,
                 width: wd,
                 height: ht,
                 yaw: a.float("--yaw", 45.0)?,
-                pitch: a.float("--pitch", 30.0)?,
+                pitch: a.float("--pitch", if landscape { 16.0 } else { 30.0 })?,
                 perspective: a.has("--perspective"),
                 checks: !a.has("--no-checks"),
                 agents: a.has("--agents"),
                 caption: a.val("--caption").map(|s| s.to_string()),
+                style: pic::Style {
+                    fit_region: match a.val("--fit") {
+                        None | Some("content") => false,
+                        Some("region") => true,
+                        Some(o) => return Err(format!("--fit must be content or region, not '{}'", o)),
+                    },
+                    center: a.vec3("--center")?,
+                    scale: a.val("--scale").map(|v| v.parse::<f32>().map_err(|_| format!("--scale: '{}' is not a number", v))).transpose()?,
+                    eye: a.vec3("--camera")?,
+                    look: a.vec3("--look")?,
+                    fov: a.float("--fov", 50.0)?,
+                    banner: !a.has("--no-banner"),
+                    view,
+                    time: match a.val("--time") {
+                        None => voxyard_render::Time::Noon,
+                        Some(t) => voxyard_render::Time::parse(t).ok_or(format!("--time must be noon, golden or night, not '{}'", t))?,
+                    },
+                    quality: match a.val("--quality") {
+                        None => voxyard_render::Quality::Fast,
+                        Some(q) => voxyard_render::Quality::parse(q).ok_or(format!("--quality must be fast or high, not '{}'", q))?,
+                    },
+                    samples: a.int("--samples", 0)?.clamp(0, 256) as u32,
+                    threads: a.int("--threads", 0)?.clamp(0, 256) as usize,
+                    sun: a.val("--sun").map(|v| v.parse::<f32>().map_err(|_| format!("--sun: '{}' is not a number", v))).transpose()?,
+                },
             };
             let (png, summary) = pic::render(&w, &opts);
             std::fs::write(out, &png).map_err(|e| format!("cannot write {}: {}", out, e))?;
