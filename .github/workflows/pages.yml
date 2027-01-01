@@ -48,6 +48,8 @@ jobs:
           rm -rf _site/tools
           mkdir -p _site/replay
           cp web/dist/viewer.html _site/replay/index.html
+          sed -i '0,/<\/head>/s##<script data-goatcounter="https://mikamika06.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></head>#' _site/replay/index.html
+          grep -q 'data-goatcounter=' _site/replay/index.html
           cp web/demo.vxy _site/demo.vxy
           cp web/demo.vxy _site/replay/demo.vxy
           for d in demo/gallery/*/; do
