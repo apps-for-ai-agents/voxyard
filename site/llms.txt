@@ -4,27 +4,27 @@
 
 ## Docs
 
-- [voxyard home](https://mikamika06.github.io/voxyard/): what voxyard is, a town an agent built, the check, the gallery and the numbers
-- [Build with Claude Code](https://mikamika06.github.io/voxyard/claude-code/): set-up in four lines, four builds from one sentence each, prompts to try
-- [Minecraft MCP server or voxyard](https://mikamika06.github.io/voxyard/minecraft-mcp-server/): when to use which, the MCP config and the tool list
-- [Gallery](https://mikamika06.github.io/voxyard/gallery/): a town, a castle, a harbor and a lighthouse with time, cost, tool calls and check results
-- [voxyard vs a Minecraft server](https://mikamika06.github.io/voxyard/vs-minecraft-server/): measured start time, size and build speed, with the method
-- [Install](https://mikamika06.github.io/voxyard/install/): one line per system, cargo install, adding it to Claude Code
-- [Replay a build in the browser](https://mikamika06.github.io/voxyard/replay/?world=town.vxy): the WebAssembly viewer
-- [README](https://github.com/mikamika06/voxyard/blob/main/README.md)
-- [DESIGN.md](https://github.com/mikamika06/voxyard/blob/main/DESIGN.md): design notes and the benchmark method
+- [voxyard home](https://apps-for-ai-agents.github.io/voxyard/): what voxyard is, a town an agent built, the check, the gallery and the numbers
+- [Build with Claude Code](https://apps-for-ai-agents.github.io/voxyard/claude-code/): set-up in four lines, four builds from one sentence each, prompts to try
+- [Minecraft MCP server or voxyard](https://apps-for-ai-agents.github.io/voxyard/minecraft-mcp-server/): when to use which, the MCP config and the tool list
+- [Gallery](https://apps-for-ai-agents.github.io/voxyard/gallery/): a town, a castle, a harbor and a lighthouse with time, cost, tool calls and check results
+- [voxyard vs a Minecraft server](https://apps-for-ai-agents.github.io/voxyard/vs-minecraft-server/): measured start time, size and build speed, with the method
+- [Install](https://apps-for-ai-agents.github.io/voxyard/install/): one line per system, cargo install, adding it to Claude Code
+- [Replay a build in the browser](https://apps-for-ai-agents.github.io/voxyard/replay/?world=town.vxy): the WebAssembly viewer
+- [README](https://github.com/apps-for-ai-agents/voxyard/blob/main/README.md)
+- [DESIGN.md](https://github.com/apps-for-ai-agents/voxyard/blob/main/DESIGN.md): design notes and the benchmark method
 
 ## Install
 
-- Linux x86-64: `curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard`
-- macOS Apple Silicon: `curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard`
-- macOS Intel: `curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard`
-- Windows x86-64 (PowerShell): `irm https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .`
-- From source: `cargo install --locked --git https://github.com/mikamika06/voxyard voxyard`
+- Linux x86-64: `curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard`
+- macOS Apple Silicon: `curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard`
+- macOS Intel: `curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard`
+- Windows x86-64 (PowerShell): `irm https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .`
+- From source: `cargo install --locked --git https://github.com/apps-for-ai-agents/voxyard voxyard`
 - Claude Code: `claude mcp add voxyard -- "$PWD/voxyard" mcp "$PWD/world.vxy"`
 - MCP clients: `{"mcpServers": {"voxyard": {"command": "voxyard", "args": ["mcp", "world.vxy"]}}}`
 
 ## Optional
 
-- [Source on GitHub](https://github.com/mikamika06/voxyard)
-- [Latest release](https://github.com/mikamika06/voxyard/releases/latest)
+- [Source on GitHub](https://github.com/apps-for-ai-agents/voxyard)
+- [Latest release](https://github.com/apps-for-ai-agents/voxyard/releases/latest)

@@ -9,7 +9,7 @@
   };
   const flag = (k, d) => (has(k) ? !/^(0|false|no|off)$/i.test(params.get(k)) : d);
 
-  const REPO = "https://github.com/mikamika06/voxyard";
+  const REPO = "https://github.com/apps-for-ai-agents/voxyard";
   const STRIDE = 24;
   const showUi = flag("ui", true);
   const showAgents = flag("agents", true);

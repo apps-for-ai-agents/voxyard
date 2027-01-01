@@ -6,12 +6,12 @@
 <meta name="theme-color" content="#7fa7d4">
 <title>voxyard: Minecraft for AI agents, replayed in your browser</title>
 <meta name="description" content="Replay a voxyard world step by step in your browser, with each build check drawn where it fails. voxyard is a Minecraft-style voxel world and MCP server for AI agents.">
-<link rel="canonical" href="https://mikamika06.github.io/voxyard/">
+<link rel="canonical" href="https://apps-for-ai-agents.github.io/voxyard/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="voxyard">
 <meta property="og:title" content="voxyard: Minecraft for AI agents, replayed in your browser">
 <meta property="og:description" content="Replay a voxyard world step by step in your browser, with each build check drawn where it fails. voxyard is a Minecraft-style voxel world and MCP server for AI agents.">
-<meta property="og:url" content="https://mikamika06.github.io/voxyard/">
+<meta property="og:url" content="https://apps-for-ai-agents.github.io/voxyard/">
 <meta property="og:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -114,7 +114,7 @@ body.noui .panel,body.noui #tags,body.noui #hint{display:none!important}
 <canvas id="gl" tabindex="0" aria-label="3D view of the world; drag to orbit, scroll or pinch to zoom"></canvas>
 <div id="tags"></div>
 <div id="top" class="panel"><h1>voxyard<span>: Minecraft for AI agents</span></h1><span id="info">loading…</span></div>
-<a id="repo" class="panel" href="https://github.com/mikamika06/voxyard#install" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="u">github.com/mikamika06/voxyard</span><span class="s">·</span><span class="i">install</span></a>
+<a id="repo" class="panel" href="https://github.com/apps-for-ai-agents/voxyard#install" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg><span class="u">github.com/apps-for-ai-agents/voxyard</span><span class="s">·</span><span class="i">install</span></a>
 <div id="hint">drag to orbit · scroll to zoom · space to play</div>
 <div id="issues" class="panel"></div>
 <div id="check" class="panel" role="button" tabindex="0" aria-live="polite"><span id="badge">CHECK</span><span id="ctext"></span><span class="more">details</span></div>
@@ -140,7 +140,7 @@ body.noui .panel,body.noui #tags,body.noui #hint{display:none!important}
   };
   const flag = (k, d) => (has(k) ? !/^(0|false|no|off)$/i.test(params.get(k)) : d);
 
-  const REPO = "https://github.com/mikamika06/voxyard";
+  const REPO = "https://github.com/apps-for-ai-agents/voxyard";
   const STRIDE = 24;
   const showUi = flag("ui", true);
   const showAgents = flag("agents", true);

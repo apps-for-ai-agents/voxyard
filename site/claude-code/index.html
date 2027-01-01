@@ -6,13 +6,13 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.__site)document.documentElement.className=""},3000)</script>
 <title>Build with Claude Code in a Minecraft-style voxel world</title>
 <meta name="description" content="Claude Code built a medieval town in 4 min 50 s for $1.58 from one sentence, with only voxyard&#x27;s MCP tools. Set it up in a minute and try it.">
-<link rel="canonical" href="https://mikamika06.github.io/voxyard/claude-code/">
+<link rel="canonical" href="https://apps-for-ai-agents.github.io/voxyard/claude-code/">
 <meta name="theme-color" content="#0a0f18">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="voxyard">
 <meta property="og:title" content="Claude Code builds a town in voxyard">
 <meta property="og:description" content="One sentence, 4 min 50 s, $1.58: a medieval town with a castle, church, market and bridge, checked and fixed by the agent itself.">
-<meta property="og:url" content="https://mikamika06.github.io/voxyard/claude-code/">
+<meta property="og:url" content="https://apps-for-ai-agents.github.io/voxyard/claude-code/">
 <meta property="og:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -26,7 +26,7 @@
 <link rel="preload" href="../assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"voxyard","item":"https://mikamika06.github.io/voxyard/"},{"@type":"ListItem","position":2,"name":"Claude Code","item":"https://mikamika06.github.io/voxyard/claude-code/"}]}
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"voxyard","item":"https://apps-for-ai-agents.github.io/voxyard/"},{"@type":"ListItem","position":2,"name":"Claude Code","item":"https://apps-for-ai-agents.github.io/voxyard/claude-code/"}]}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"Can Claude play Minecraft?","acceptedAnswer":{"@type":"Answer","text":"Not by itself. Claude can control a bot in Minecraft through a Minecraft MCP server, which needs the game running. In voxyard, a voxel world with its own MCP server, Claude Code can move, build, craft and check its work with nothing else installed."}},{"@type":"Question","name":"Can AI build in Minecraft?","acceptedAnswer":{"@type":"Answer","text":"AI agents can build in Minecraft through bots and MCP servers. voxyard gives them a separate Minecraft-like world built for that job: one sentence to Claude Code produced a town of 30,347 blocks in 4 min 50 s, with a check that found and fixed a dark room."}},{"@type":"Question","name":"How much does a build cost with Claude Code?","acceptedAnswer":{"@type":"Answer","text":"In the gallery, a lighthouse took 1 min 43 s and $0.56, a harbor 3 min 8 s and $0.99, a town 4 min 50 s and $1.58, and a castle 5 min 26 s and $1.55, each from one sentence with Claude Code (Opus 5.6)."}},{"@type":"Question","name":"Do I need a Minecraft account?","acceptedAnswer":{"@type":"Answer","text":"No. voxyard is not Minecraft and needs no account, Java or game server. It is one binary that is both the world and the MCP server."}}]}
@@ -43,7 +43,7 @@
 <a class="opt" href="../claude-code/" aria-current="page">Claude Code</a>
 <a class="opt" href="../minecraft-mcp-server/">MCP server</a>
 <a href="../install/">Install</a>
-<a href="https://github.com/mikamika06/voxyard">GitHub</a>
+<a href="https://github.com/apps-for-ai-agents/voxyard">GitHub</a>
 </nav>
 </div>
 </header>
@@ -59,7 +59,7 @@
 <section aria-labelledby="set-h">
 <h2 id="set-h" class="rv">Set it up</h2>
 <p class="rv">voxyard is an MCP server, the plug-in format Claude Code, Cursor, Codex and other agents use to give a model tools. On an Apple Silicon Mac:</p>
-<div class="code seq rv"><span class="lbl">Terminal, macOS on Apple Silicon</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard</span><span class="ln">./voxyard new world.vxy --seed 3</span><span class="ln">claude mcp add voxyard -- &quot;$PWD/voxyard&quot; mcp &quot;$PWD/world.vxy&quot;</span><span class="ln">claude &quot;Build a lighthouse on the coast, then show me a picture.&quot;</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">Terminal, macOS on Apple Silicon</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard</span><span class="ln">./voxyard new world.vxy --seed 3</span><span class="ln">claude mcp add voxyard -- &quot;$PWD/voxyard&quot; mcp &quot;$PWD/world.vxy&quot;</span><span class="ln">claude &quot;Build a lighthouse on the coast, then show me a picture.&quot;</span></code></pre></div>
 <p class="rv">Lines for Linux, Windows and Intel Macs are on the <a href="../install/">install page</a>. Any MCP client works the same way; there is nothing else to run, no server, Java or account.</p>
 </section>
 <section aria-labelledby="four-h">
@@ -71,28 +71,28 @@
 <h3><a href="../gallery/#town">Medieval town</a></h3>
 <q>Build a medieval town on the hill by the lake: a castle with towers at the top, houses with colorful roofs on the slope below it, a market square with a well, a church with a bell tower, and a bridge over the water, then show me a picture.</q>
 <p class="meta">4 min 50 s, $1.58, 51 tool calls, 30,347 blocks</p>
-<p class="links"><a href="https://github.com/mikamika06/voxyard/blob/main/demo/gallery/town/transcript.md">Transcript</a><a href="../replay/?world=town.vxy">Open in the browser</a></p>
+<p class="links"><a href="https://github.com/apps-for-ai-agents/voxyard/blob/main/demo/gallery/town/transcript.md">Transcript</a><a href="../replay/?world=town.vxy">Open in the browser</a></p>
 </article>
 <article class="card rv d1" data-tilt>
 <a class="pic" href="../gallery/#castle" tabindex="-1" aria-hidden="true"><img src="../assets/img/castle-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A grey stone castle with a tall keep, four corner towers with orange roofs and a moat, on a terraced green hill"></a>
 <h3><a href="../gallery/#castle">Fortified castle</a></h3>
 <q>Build a fortified castle on the highest hill nearby, with a moat, a gatehouse, four round corner towers and a tall keep, then show me a picture.</q>
 <p class="meta">5 min 26 s, $1.55, 31 tool calls, 56,488 blocks</p>
-<p class="links"><a href="https://github.com/mikamika06/voxyard/blob/main/demo/gallery/castle/transcript.md">Transcript</a><a href="../replay/?world=castle.vxy">Open in the browser</a></p>
+<p class="links"><a href="https://github.com/apps-for-ai-agents/voxyard/blob/main/demo/gallery/castle/transcript.md">Transcript</a><a href="../replay/?world=castle.vxy">Open in the browser</a></p>
 </article>
 <article class="card rv" data-tilt>
 <a class="pic" href="../gallery/#harbor" tabindex="-1" aria-hidden="true"><img src="../assets/img/fishing-harbor-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A fishing harbor: a red and white striped stone lighthouse, a wooden pier with a red and a blue sailing boat, a cobbled quay with a crane and a striped stall, cottages and warehouses"></a>
 <h3><a href="../gallery/#harbor">Fishing harbor</a></h3>
 <q>Build a fishing harbor on this coast: a stone lighthouse on the point, a wooden pier with moored boats, and a cobbled quay lined with fishermen&#x27;s cottages and warehouses, then show me a picture.</q>
 <p class="meta">3 min 8 s, $0.99, 29 tool calls, 11,393 blocks</p>
-<p class="links"><a href="https://github.com/mikamika06/voxyard/blob/main/demo/gallery/harbor/transcript.md">Transcript</a><a href="../replay/?world=harbor.vxy">Open in the browser</a></p>
+<p class="links"><a href="https://github.com/apps-for-ai-agents/voxyard/blob/main/demo/gallery/harbor/transcript.md">Transcript</a><a href="../replay/?world=harbor.vxy">Open in the browser</a></p>
 </article>
 <article class="card rv d1" data-tilt>
 <a class="pic" href="../gallery/#lighthouse" tabindex="-1" aria-hidden="true"><img src="../assets/img/lighthouse-on-the-coast-built-by-claude-code.webp" width="1200" height="750" loading="lazy" alt="A red and white lighthouse with a glass lantern room on a stone base in the shallows, a keeper&#x27;s cottage with a tiled roof and a small jetty, on a sandy headland"></a>
 <h3><a href="../gallery/#lighthouse">Lighthouse</a></h3>
 <q>Build a lighthouse on the coast, then show me a picture.</q>
 <p class="meta">1 min 43 s, $0.56, 17 tool calls, 2,252 blocks</p>
-<p class="links"><a href="https://github.com/mikamika06/voxyard/blob/main/demo/gallery/lighthouse/transcript.md">Transcript</a><a href="../replay/?world=lighthouse.vxy">Open in the browser</a></p>
+<p class="links"><a href="https://github.com/apps-for-ai-agents/voxyard/blob/main/demo/gallery/lighthouse/transcript.md">Transcript</a><a href="../replay/?world=lighthouse.vxy">Open in the browser</a></p>
 </article>
 </div>
 </section>
@@ -111,7 +111,7 @@
 </section>
 <section aria-labelledby="more-h">
 <h2 id="more-h" class="rv">More for agents that make games</h2>
-<p class="rv">Want the agent to make a whole 3D game rather than a build? <a href="https://mikamika06.github.io/playset/">Playset</a> is a small engine where Claude Code writes the game and bots playtest it. For 2D levels, <a href="https://mikamika06.github.io/ledge/">Ledge</a> plays a Godot level headless and says which jump is too high.</p>
+<p class="rv">Want the agent to make a whole 3D game rather than a build? <a href="https://apps-for-ai-agents.github.io/playset/">Playset</a> is a small engine where Claude Code writes the game and bots playtest it. For 2D levels, <a href="https://apps-for-ai-agents.github.io/ledge/">Ledge</a> plays a Godot level headless and says which jump is too high.</p>
 </section>
 
 <section aria-labelledby="faq-h"><div class="faq"><h2 id="faq-h" class="rv" style="margin-bottom:30px">FAQ</h2>
@@ -138,16 +138,16 @@
 <li><a href="../gallery/">Gallery</a></li>
 <li><a href="../vs-minecraft-server/">voxyard vs a Minecraft server</a></li>
 <li><a href="../replay/?world=town.vxy">Replay a build in the browser</a></li>
-<li><a href="https://github.com/mikamika06/voxyard">Source on GitHub</a></li>
-<li><a href="https://github.com/mikamika06/voxyard/releases/latest">Latest release</a></li>
+<li><a href="https://github.com/apps-for-ai-agents/voxyard">Source on GitHub</a></li>
+<li><a href="https://github.com/apps-for-ai-agents/voxyard/releases/latest">Latest release</a></li>
 </ul>
 </nav>
 <nav aria-label="More tools">
 <h2>More tools for AI agents</h2>
 <ul>
-<li><a href="https://mikamika06.github.io/earful/">earful, Ableton for AI agents</a></li>
-<li><a href="https://mikamika06.github.io/affiche/">Affiche, Canva for AI agents</a></li>
-<li><a href="https://mikamika06.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/earful/">earful, Ableton for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/affiche/">Affiche, Canva for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
 </ul>
 </nav>
 </div>

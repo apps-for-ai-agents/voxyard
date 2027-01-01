@@ -6,7 +6,7 @@ A voxel world for AI agents in one 1.6 MB file (a Minecraft server with Java is 
 
 ![Claude Code gets one sentence and builds a medieval town with a castle, church, market and bridge in voxyard; its check fails on a dark room in the castle, the agent places torches, then the camera orbits the finished town](demo/hero.gif)
 
-*One sentence to Claude Code (Opus 5.6) with nothing but voxyard's MCP tools; it wrote all 25 blueprints itself. 4 min 50 s, $1.58, 51 tool calls. The frames replay the session's own steps and check results: its first check, near the end, found a room in the castle with no light; it placed torches and the next check passed. [Full transcript](demo/gallery/town/transcript.md) · [open the town in your browser](https://mikamika06.github.io/voxyard/?world=town.vxy)*
+*One sentence to Claude Code (Opus 5.6) with nothing but voxyard's MCP tools; it wrote all 25 blueprints itself. 4 min 50 s, $1.58, 51 tool calls. The frames replay the session's own steps and check results: its first check, near the end, found a room in the castle with no light; it placed torches and the next check passed. [Full transcript](demo/gallery/town/transcript.md) · [open the town in your browser](https://apps-for-ai-agents.github.io/voxyard/?world=town.vxy)*
 
 ## Is voxyard a Minecraft alternative for AI agents?
 
@@ -14,11 +14,11 @@ For building, yes; for playing Minecraft, no. voxyard is not Minecraft, and not 
 
 ## Try it
 
-- **In the browser, 10 seconds:** [replay the town above](https://mikamika06.github.io/voxyard/?world=town.vxy), step by step, with the check result on screen. Drag to orbit.
+- **In the browser, 10 seconds:** [replay the town above](https://apps-for-ai-agents.github.io/voxyard/?world=town.vxy), step by step, with the check result on screen. Drag to orbit.
 - **With your agent, 1 minute:** voxyard is an MCP server, the plug-in format Claude Code, Cursor, Codex and other agents use to give a model tools. On an Apple Silicon Mac (lines for Linux, Windows and Intel Macs are under Install):
 
 ```sh
-curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard
+curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard
 ./voxyard new world.vxy --seed 3
 claude mcp add voxyard -- "$PWD/voxyard" mcp "$PWD/world.vxy"
 claude "Build a lighthouse on the coast, then show me a picture."
@@ -33,23 +33,23 @@ Each build is one sentence to Claude Code (Opus 5.6) in an empty folder with onl
 | | |
 |---|---|
 | [![A medieval town at golden hour: a castle with blue roofs and red flags, a church bell tower, a market and half-timbered houses with colourful roofs](demo/gallery/town/town.jpg)](demo/gallery/town/transcript.md) | [![A grey stone castle with a tall keep, four corner towers with orange roofs and a moat, on a terraced green hill](demo/gallery/castle/castle.jpg)](demo/gallery/castle/transcript.md) |
-| *"Build a medieval town on the hill by the lake: a castle with towers at the top, houses with colorful roofs on the slope below it, a market square with a well, a church with a bell tower, and a bridge over the water, then show me a picture."* 4 min 50 s, $1.58, 51 tool calls, 30,347 blocks. Check: PASS. [Open in the browser](https://mikamika06.github.io/voxyard/?world=town.vxy) | *"Build a fortified castle on the highest hill nearby, with a moat, a gatehouse, four round corner towers and a tall keep, then show me a picture."* 5 min 26 s, $1.55, 31 tool calls, 56,488 blocks. Its first check found six places where the hill it raised hung over open ground; it filled them, then two more over caves, and the third check passed. [Open in the browser](https://mikamika06.github.io/voxyard/?world=castle.vxy) |
+| *"Build a medieval town on the hill by the lake: a castle with towers at the top, houses with colorful roofs on the slope below it, a market square with a well, a church with a bell tower, and a bridge over the water, then show me a picture."* 4 min 50 s, $1.58, 51 tool calls, 30,347 blocks. Check: PASS. [Open in the browser](https://apps-for-ai-agents.github.io/voxyard/?world=town.vxy) | *"Build a fortified castle on the highest hill nearby, with a moat, a gatehouse, four round corner towers and a tall keep, then show me a picture."* 5 min 26 s, $1.55, 31 tool calls, 56,488 blocks. Its first check found six places where the hill it raised hung over open ground; it filled them, then two more over caves, and the third check passed. [Open in the browser](https://apps-for-ai-agents.github.io/voxyard/?world=castle.vxy) |
 | [![A fishing harbor: a red and white striped stone lighthouse, a wooden pier with a red and a blue sailing boat, a cobbled quay with a crane and a striped stall, cottages and warehouses](demo/gallery/harbor/harbor.jpg)](demo/gallery/harbor/transcript.md) | [![A red and white lighthouse with a glass lantern room on a stone base in the shallows, a keeper's cottage with a tiled roof and a small jetty, on a sandy headland](demo/gallery/lighthouse/lighthouse.jpg)](demo/gallery/lighthouse/transcript.md) |
-| *"Build a fishing harbor on this coast: a stone lighthouse on the point, a wooden pier with moored boats, and a cobbled quay lined with fishermen's cottages and warehouses, then show me a picture."* 3 min 8 s, $0.99, 29 tool calls, 11,393 blocks. The first check passed with five warnings (an unsupported overhang, four rooms with a dim corner); it fixed all five. The picture is the agent's own. [Open in the browser](https://mikamika06.github.io/voxyard/?world=harbor.vxy) | *"Build a lighthouse on the coast, then show me a picture."* The sentence from Try it, on seed 3: 1 min 43 s, $0.56, 17 tool calls, 2,252 blocks. Its first check warned about an overhang and two dim rooms; it fixed them over three more checks. The picture is the agent's own. [Open in the browser](https://mikamika06.github.io/voxyard/?world=lighthouse.vxy) |
+| *"Build a fishing harbor on this coast: a stone lighthouse on the point, a wooden pier with moored boats, and a cobbled quay lined with fishermen's cottages and warehouses, then show me a picture."* 3 min 8 s, $0.99, 29 tool calls, 11,393 blocks. The first check passed with five warnings (an unsupported overhang, four rooms with a dim corner); it fixed all five. The picture is the agent's own. [Open in the browser](https://apps-for-ai-agents.github.io/voxyard/?world=harbor.vxy) | *"Build a lighthouse on the coast, then show me a picture."* The sentence from Try it, on seed 3: 1 min 43 s, $0.56, 17 tool calls, 2,252 blocks. Its first check warned about an overhang and two dim rooms; it fixed them over three more checks. The picture is the agent's own. [Open in the browser](https://apps-for-ai-agents.github.io/voxyard/?world=lighthouse.vxy) |
 
 ## Install
 
 ```sh
 # Linux x86-64
-curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard
+curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard
 # macOS, Apple Silicon
-curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard
+curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard
 # macOS, Intel
-curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard
+curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard
 # Windows x86-64 (PowerShell)
-irm https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .
+irm https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .
 # from source, any platform with Rust
-cargo install --locked --git https://github.com/mikamika06/voxyard voxyard
+cargo install --locked --git https://github.com/apps-for-ai-agents/voxyard voxyard
 ```
 
 The download lines put a single `voxyard` binary in the current folder (on Windows, `voxyard-windows-x86_64\voxyard.exe`); move it onto your PATH. `cargo install` puts it in `~/.cargo/bin`. The macOS binaries are not signed: if you download one with a browser instead of `curl`, clear the quarantine flag once with `xattr -d com.apple.quarantine voxyard`.

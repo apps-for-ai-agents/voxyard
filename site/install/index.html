@@ -6,13 +6,13 @@
 <script>document.documentElement.className="js";setTimeout(function(){if(!window.__site)document.documentElement.className=""},3000)</script>
 <title>Install voxyard on Linux, macOS or Windows</title>
 <meta name="description" content="One curl line on Linux or macOS, one PowerShell line on Windows, or cargo install. Then add voxyard to Claude Code as an MCP server in one command.">
-<link rel="canonical" href="https://mikamika06.github.io/voxyard/install/">
+<link rel="canonical" href="https://apps-for-ai-agents.github.io/voxyard/install/">
 <meta name="theme-color" content="#0a0f18">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="voxyard">
 <meta property="og:title" content="Install voxyard">
 <meta property="og:description" content="One line on Linux, macOS or Windows, then add it to Claude Code as an MCP server.">
-<meta property="og:url" content="https://mikamika06.github.io/voxyard/install/">
+<meta property="og:url" content="https://apps-for-ai-agents.github.io/voxyard/install/">
 <meta property="og:image" content="https://repository-images.githubusercontent.com/1508858147/8e4d563d-4b40-4c58-847a-72e48c09fa14">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
@@ -26,7 +26,7 @@
 <link rel="preload" href="../assets/fonts/outfit-var.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/site.css">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"voxyard","item":"https://mikamika06.github.io/voxyard/"},{"@type":"ListItem","position":2,"name":"Install","item":"https://mikamika06.github.io/voxyard/install/"}]}
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"voxyard","item":"https://apps-for-ai-agents.github.io/voxyard/"},{"@type":"ListItem","position":2,"name":"Install","item":"https://apps-for-ai-agents.github.io/voxyard/install/"}]}
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[{"@type":"Question","name":"The macOS binary will not open. What do I do?","acceptedAnswer":{"@type":"Answer","text":"The macOS binaries are not signed. If you downloaded with a browser instead of curl, run xattr -d com.apple.quarantine voxyard once."}}]}
@@ -43,7 +43,7 @@
 <a class="opt" href="../claude-code/">Claude Code</a>
 <a class="opt" href="../minecraft-mcp-server/">MCP server</a>
 <a href="../install/" aria-current="page">Install</a>
-<a href="https://github.com/mikamika06/voxyard">GitHub</a>
+<a href="https://github.com/apps-for-ai-agents/voxyard">GitHub</a>
 </nav>
 </div>
 </header>
@@ -59,25 +59,25 @@
 <section id="linux" aria-labelledby="linux-h">
 <h2 id="linux-h" class="rv">Linux</h2>
 <p class="rv">x86-64, a static binary.</p>
-<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-linux-x86_64.tar.gz | tar xz --strip-components=1 voxyard-linux-x86_64/voxyard</span></code></pre></div>
 </section>
 <section id="macos-arm" aria-labelledby="mac-h">
 <h2 id="mac-h" class="rv">macOS (Apple Silicon)</h2>
-<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-arm64.tar.gz | tar xz --strip-components=1 voxyard-macos-arm64/voxyard</span></code></pre></div>
 </section>
 <section id="macos-intel" aria-labelledby="intel-h">
 <h2 id="intel-h" class="rv">macOS (Intel)</h2>
-<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">curl -sSL https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-macos-x86_64.tar.gz | tar xz --strip-components=1 voxyard-macos-x86_64/voxyard</span></code></pre></div>
 </section>
 <section id="windows" aria-labelledby="win-h">
 <h2 id="win-h" class="rv">Windows</h2>
 <p class="rv">x86-64, in PowerShell. The binary lands in <code>voxyard-windows-x86_64\voxyard.exe</code>.</p>
-<div class="code seq rv"><span class="lbl">PowerShell</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">irm https://github.com/mikamika06/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">PowerShell</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">irm https://github.com/apps-for-ai-agents/voxyard/releases/latest/download/voxyard-windows-x86_64.zip -OutFile voxyard.zip; Expand-Archive voxyard.zip .</span></code></pre></div>
 </section>
 <section id="source" aria-labelledby="src-h">
 <h2 id="src-h" class="rv">From source</h2>
 <p class="rv">Any platform with Rust. <code>cargo install</code> puts the binary in <code>~/.cargo/bin</code>.</p>
-<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">cargo install --locked --git https://github.com/mikamika06/voxyard voxyard</span></code></pre></div>
+<div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">cargo install --locked --git https://github.com/apps-for-ai-agents/voxyard voxyard</span></code></pre></div>
 </section>
 <section id="mcp" aria-labelledby="mcp-h">
 <h2 id="mcp-h" class="rv">Add it to Claude Code or another MCP client</h2>
@@ -90,7 +90,7 @@
 <section id="first" aria-labelledby="first-h">
 <h2 id="first-h" class="rv">First world</h2>
 <div class="code seq rv"><span class="lbl">Terminal</span><button class="copy" type="button" data-copy>Copy</button><pre><code><span class="ln">./voxyard new world.vxy --seed 3</span></code></pre></div>
-<p class="rv">Get the latest version from the <a href="https://github.com/mikamika06/voxyard/releases/latest">releases page</a>.</p>
+<p class="rv">Get the latest version from the <a href="https://github.com/apps-for-ai-agents/voxyard/releases/latest">releases page</a>.</p>
 </section>
 
 <section aria-labelledby="faq-h"><div class="faq"><h2 id="faq-h" class="rv" style="margin-bottom:30px">FAQ</h2>
@@ -114,16 +114,16 @@
 <li><a href="../gallery/">Gallery</a></li>
 <li><a href="../vs-minecraft-server/">voxyard vs a Minecraft server</a></li>
 <li><a href="../replay/?world=town.vxy">Replay a build in the browser</a></li>
-<li><a href="https://github.com/mikamika06/voxyard">Source on GitHub</a></li>
-<li><a href="https://github.com/mikamika06/voxyard/releases/latest">Latest release</a></li>
+<li><a href="https://github.com/apps-for-ai-agents/voxyard">Source on GitHub</a></li>
+<li><a href="https://github.com/apps-for-ai-agents/voxyard/releases/latest">Latest release</a></li>
 </ul>
 </nav>
 <nav aria-label="More tools">
 <h2>More tools for AI agents</h2>
 <ul>
-<li><a href="https://mikamika06.github.io/earful/">earful, Ableton for AI agents</a></li>
-<li><a href="https://mikamika06.github.io/affiche/">Affiche, Canva for AI agents</a></li>
-<li><a href="https://mikamika06.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/earful/">earful, Ableton for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/affiche/">Affiche, Canva for AI agents</a></li>
+<li><a href="https://apps-for-ai-agents.github.io/underpaint/">Underpaint, Figma for AI agents</a></li>
 </ul>
 </nav>
 </div>
